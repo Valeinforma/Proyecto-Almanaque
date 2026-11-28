@@ -100,4 +100,9 @@ public record OrdenResponseDto(
     string? Observaciones,
     DateTime? FechaEntrega,
     List<OrdenDetalleResponseDto> DetallesServicios,
-    List<OrdenRepuestoDetalleResponseDto> DetallesRepuestos);
+    List<OrdenRepuestoDetalleResponseDto> DetallesRepuestos,
+    int? FacturaId,
+    string? FacturaNumero);
+
+// Técnico asignable como responsable de una orden.
+public record TecnicoDto(int Id, string Nombre, string Email);

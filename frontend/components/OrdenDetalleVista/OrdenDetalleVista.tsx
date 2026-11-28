@@ -11,10 +11,27 @@
 //
 // Rol Recepcion: GET /repuestos es Admin/Tecnico → los paneles
 // de repuestos se ocultan (el backend igual rechazaría 403).
+//
+// Facturación: con presupuesto (Presupuestado en adelante) y sin
+// factura, Admin/Recepción ven "Facturar". Ya facturada, el
+// presupuesto queda congelado: no se agregan/quitan líneas ni se
+// elimina la orden (el backend también lo bloquea).
 // ============================================================
 
+import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Pencil, Trash2, Plus, X, Calendar, Wrench, Package } from 'lucide-react';
+import {
+  ArrowLeft,
+  Pencil,
+  Trash2,
+  Plus,
+  X,
+  Calendar,
+  Wrench,
+  Package,
+  Receipt,
+} from 'lucide-react';
 import Button from '@/components/Button/Button';
 import Modal from '@/components/Modal/Modal';
 import { EstadoBadge } from '@/components/Badge/Badge';
@@ -23,9 +40,14 @@ import ModalEditarOrden from '@/components/ModalEditarOrden/ModalEditarOrden';
 import ModalCambioEstado from '@/components/ModalCambioEstado/ModalCambioEstado';
 import ModalAgregarLinea from '@/components/ModalAgregarLinea/ModalAgregarLinea';
 import Cargando from '@/components/Cargando/Cargando';
+import FacturaForm from '@/components/FacturaForm/FacturaForm';
+import useFacturasApi from '@/hooks/useFacturasApi';
+import { useSesion } from '@/lib/auth';
 import { useOrdenDetalle } from '@/components/OrdenDetalleContext/OrdenDetalleContext';
 import { formatearFecha, formatearPesos } from '@/lib/formato';
 import { ETIQUETAS_ESTADO } from '@/types/estados';
+import { ESTADOS_FACTURABLES } from '@/types/facturacion';
+import type { IFacturaInput } from '@/interfaces/IFacturacion';
 
 // Fila simple de texto (etiqueta + valor o "—").
 function TextoFila({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
@@ -41,6 +63,9 @@ function TextoFila({ etiqueta, valor }: { etiqueta: string; valor: string | null
 
 export default function OrdenDetalleVista() {
   const router = useRouter();
+  const sesion = useSesion();
+  const { emitirFactura } = useFacturasApi({ autoCargar: false });
+  const [facturando, setFacturando] = useState(false);
 
   const {
     orden,
@@ -94,6 +119,19 @@ export default function OrdenDetalleVista() {
     .filter(Boolean)
     .join(' ');
 
+  const facturada = orden.facturaId !== null;
+  const puedeFacturar =
+    !facturada &&
+    orden.costo > 0 &&
+    ESTADOS_FACTURABLES.includes(orden.estado) &&
+    (sesion?.rol === 'Admin' || sesion?.rol === 'Recepcion');
+
+  async function emitir(datos: IFacturaInput) {
+    const nueva = await emitirFactura(datos);
+    setFacturando(false);
+    router.push(`/facturacion/${nueva.id}`);
+  }
+
   return (
     <div className="mx-auto max-w-4xl">
       {/* Volver */}
@@ -125,15 +163,32 @@ export default function OrdenDetalleVista() {
             </p>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {facturada && (
+              <Link
+                href={`/facturacion/${orden.facturaId}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-exito/30 bg-exito/10 px-3 text-xs font-medium text-exito transition-colors hover:bg-exito/20"
+              >
+                <Receipt className="size-4" />
+                Facturada · {orden.facturaNumero}
+              </Link>
+            )}
+            {puedeFacturar && (
+              <Button tamano="sm" onClick={() => setFacturando(true)}>
+                <Receipt className="size-4" />
+                Facturar
+              </Button>
+            )}
             <Button variante="secondary" tamano="sm" onClick={abrirEdicion}>
               <Pencil className="size-4" />
               Editar
             </Button>
-            <Button variante="danger" tamano="sm" onClick={() => setEliminando(true)}>
-              <Trash2 className="size-4" />
-              Eliminar
-            </Button>
+            {!facturada && (
+              <Button variante="danger" tamano="sm" onClick={() => setEliminando(true)}>
+                <Trash2 className="size-4" />
+                Eliminar
+              </Button>
+            )}
           </div>
         </div>
 
@@ -225,32 +280,38 @@ export default function OrdenDetalleVista() {
             <Package className="size-4 text-primario" />
             Detalles de la orden
           </h3>
-          <div className="flex gap-2">
-            <Button
-              tamano="sm"
-              variante="secondary"
-              onClick={() => setAgregando('servicio')}
-              disabled={servicios.length === 0}
-              title={servicios.length === 0 ? 'No hay servicios activos' : undefined}
-            >
-              <Plus className="size-4" />
-              Servicio
-            </Button>
-
-            {/* Recepcion no puede ver repuestos (403 en la API). */}
-            {!esRecepcion && (
+          {facturada ? (
+            <span className="text-xs text-texto-2">
+              Presupuesto facturado: anulá la factura para modificarlo.
+            </span>
+          ) : (
+            <div className="flex gap-2">
               <Button
                 tamano="sm"
                 variante="secondary"
-                onClick={() => setAgregando('repuesto')}
-                disabled={repuestos.length === 0}
-                title={repuestos.length === 0 ? 'No hay repuestos activos' : undefined}
+                onClick={() => setAgregando('servicio')}
+                disabled={servicios.length === 0}
+                title={servicios.length === 0 ? 'No hay servicios activos' : undefined}
               >
                 <Plus className="size-4" />
-                Repuesto
+                Servicio
               </Button>
-            )}
-          </div>
+
+              {/* Recepcion no puede ver repuestos (403 en la API). */}
+              {!esRecepcion && (
+                <Button
+                  tamano="sm"
+                  variante="secondary"
+                  onClick={() => setAgregando('repuesto')}
+                  disabled={repuestos.length === 0}
+                  title={repuestos.length === 0 ? 'No hay repuestos activos' : undefined}
+                >
+                  <Plus className="size-4" />
+                  Repuesto
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Tabla de servicios */}
@@ -271,16 +332,18 @@ export default function OrdenDetalleVista() {
                   <span className="w-24 text-right text-texto">
                     {formatearPesos(d.subtotal)}
                   </span>
-                  <button
-                    type="button"
-                    title="Quitar servicio"
-                    onClick={() =>
-                      pedirQuitar({ tipo: 'servicio', detalleId: d.id, nombre: d.servicioNombre })
-                    }
-                    className="cursor-pointer rounded p-1 text-texto-2 transition-colors hover:bg-error/10 hover:text-error"
-                  >
-                    <X className="size-4" />
-                  </button>
+                  {!facturada && (
+                    <button
+                      type="button"
+                      title="Quitar servicio"
+                      onClick={() =>
+                        pedirQuitar({ tipo: 'servicio', detalleId: d.id, nombre: d.servicioNombre })
+                      }
+                      className="cursor-pointer rounded p-1 text-texto-2 transition-colors hover:bg-error/10 hover:text-error"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  )}
                 </span>
               </li>
             ))}
@@ -307,20 +370,22 @@ export default function OrdenDetalleVista() {
                       <span className="w-24 text-right text-texto">
                         {formatearPesos(d.subtotal)}
                       </span>
-                      <button
-                        type="button"
-                        title="Quitar repuesto (restaura stock)"
-                        onClick={() =>
-                          pedirQuitar({
-                            tipo: 'repuesto',
-                            detalleId: d.id,
-                            nombre: d.repuestoNombre,
-                          })
-                        }
-                        className="cursor-pointer rounded p-1 text-texto-2 transition-colors hover:bg-error/10 hover:text-error"
-                      >
-                        <X className="size-4" />
-                      </button>
+                      {!facturada && (
+                        <button
+                          type="button"
+                          title="Quitar repuesto (restaura stock)"
+                          onClick={() =>
+                            pedirQuitar({
+                              tipo: 'repuesto',
+                              detalleId: d.id,
+                              nombre: d.repuestoNombre,
+                            })
+                          }
+                          className="cursor-pointer rounded p-1 text-texto-2 transition-colors hover:bg-error/10 hover:text-error"
+                        >
+                          <X className="size-4" />
+                        </button>
+                      )}
                     </span>
                   </li>
                 ))}
@@ -378,7 +443,7 @@ export default function OrdenDetalleVista() {
             tipo="servicio"
             opciones={servicios
               .filter((s) => s.activo)
-              .map((s) => ({ id: s.id, texto: `${s.nombre} — ${formatearPesos(s.precio)}` }))}
+              .map((s) => ({ id: s.id, texto: s.nombre, detalle: formatearPesos(s.precio) }))}
             onGuardar={(item) => agregarLinea('servicio', item)}
             onCancelar={() => setAgregando(null)}
           />
@@ -390,7 +455,11 @@ export default function OrdenDetalleVista() {
               .filter((r) => r.activo)
               .map((r) => ({
                 id: r.id,
-                texto: `${r.nombre} — ${formatearPesos(r.precio)} (stock ${r.stock})`,
+                texto: r.nombre,
+                detalle:
+                  r.stock > 0
+                    ? `${formatearPesos(r.precio)} · stock ${r.stock}`
+                    : 'sin stock',
                 stock: r.stock,
               }))}
             onGuardar={(item) => agregarLinea('repuesto', item)}
@@ -422,6 +491,27 @@ export default function OrdenDetalleVista() {
               </Button>
             </div>
           </div>
+        )}
+      </Modal>
+
+      {/* Facturar presupuesto */}
+      <Modal
+        abierto={facturando}
+        onCerrar={() => setFacturando(false)}
+        titulo="Facturar presupuesto"
+      >
+        {facturando && (
+          <FacturaForm
+            orden={{
+              id: orden.id,
+              numeroOrden: orden.numeroOrden,
+              clienteNombre: orden.clienteNombre,
+              equipo: equipoTitulo || null,
+              costo: orden.costo,
+            }}
+            onEmitir={emitir}
+            onCancelar={() => setFacturando(false)}
+          />
         )}
       </Modal>
 

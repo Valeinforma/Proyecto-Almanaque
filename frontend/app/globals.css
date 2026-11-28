@@ -36,6 +36,15 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Impresión (comprobantes de factura): papel blanco. */
+@media print {
+  html,
+  body {
+    background: #fff;
+    color: #000;
+  }
+}
+
 /* Scrollbar discreta acorde al tema oscuro. */
 ::-webkit-scrollbar {
   width: 8px;

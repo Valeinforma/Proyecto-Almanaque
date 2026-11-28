@@ -103,15 +103,24 @@ export default function useOrdenDetalleApi(id: number) {
   // Clave del negocio: el PUT reemplaza AMBOS listados de
   // detalles → siempre se mandan los dos arrays juntos. El
   // backend recalcula el costo y descuenta/restaura stock.
+  // El PUT también reescribe la cabecera (problema, fecha
+  // estimada, observaciones): se reenvían los valores actuales
+  // para que agregar/quitar una línea no los borre.
   const reemplazarDetalles = useCallback(
     async (
       detallesServicios: IDetalleServicioInput[],
       detallesRepuestos: IDetalleRepuestoInput[]
     ): Promise<void> => {
-      await api.put(`/ordenes/${id}`, { detallesServicios, detallesRepuestos });
+      await api.put(`/ordenes/${id}`, {
+        problemaReportado: orden?.problemaReportado ?? null,
+        fechaEstimada: orden?.fechaEstimada ?? null,
+        observaciones: orden?.observaciones ?? null,
+        detallesServicios,
+        detallesRepuestos,
+      });
       await traerTodo();
     },
-    [id, traerTodo]
+    [id, orden, traerTodo]
   );
 
   // Baja: la vista navega de vuelta al listado; no hay nada que

@@ -65,6 +65,16 @@ export interface IOrden {
   fechaEntrega: string | null;
   detallesServicios: IOrdenDetalle[];
   detallesRepuestos: IOrdenRepuestoDetalle[];
+  // Factura vigente (Emitida) de la orden, si la tiene.
+  facturaId: number | null;
+  facturaNumero: string | null;
+}
+
+// Técnico asignable como responsable (GET /api/ordenes/tecnicos).
+export interface ITecnico {
+  id: number;
+  nombre: string;
+  email: string;
 }
 
 export interface IOrdenInput {

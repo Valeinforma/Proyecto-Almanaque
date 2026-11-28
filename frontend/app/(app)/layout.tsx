@@ -75,7 +75,7 @@ export default function AppLayout({ children }: Props) {
 
   // Sesión OK → el shell de la aplicación.
   return (
-    <div className="flex min-h-screen bg-fondo">
+    <div className="flex min-h-screen bg-fondo print:bg-white">
       <Sidebar
         sesion={sesion}
         abierto={menuAbierto}
@@ -90,7 +90,7 @@ export default function AppLayout({ children }: Props) {
         />
 
         {/* Contenido de la página actual. */}
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-6 print:p-0">{children}</main>
       </div>
     </div>
   );

@@ -7,11 +7,11 @@
 // Flujo: elegir CLIENTE → sus EQUIPOS (en cascada) → describir
 // el problema → crear (useOrdenesApi().agregarOrden).
 //
-// El backend exige `usuarioId` = técnico responsable:
-//  • por defecto: el usuario EN SESIÓN (siempre existe).
-//  • si sos Admin: podés elegir otro técnico (GET /usuarios
-//    es Admin-only — por eso solo Admin carga esa lista con
-//    obtenerUsuarios()).
+// El backend exige `usuarioId` = técnico responsable, y SOLO
+// acepta usuarios activos con rol Tecnico. La lista sale de
+// GET /ordenes/tecnicos (abierto a todos los roles):
+//  • si el usuario en sesión es técnico, queda preseleccionado.
+//  • si no, hay que elegir uno de la lista.
 //
 // Los DETALLES (servicios/repuestos) no se cargan acá: se
 // agregan desde el detalle de la orden, donde se controla
@@ -25,7 +25,7 @@
 // propia lista (agregarCliente / agregarEquipo lo devuelven).
 // ============================================================
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import Button from '@/components/Button/Button';
@@ -37,7 +37,7 @@ import Select from '@/components/Select/Select';
 import TextArea from '@/components/TextArea/TextArea';
 import useClientesApi from '@/hooks/useClientesApi';
 import useEquiposApi from '@/hooks/useEquiposApi';
-import useUsuariosApi from '@/hooks/useUsuariosApi';
+import useTecnicosApi from '@/hooks/useTecnicosApi';
 import useOrdenesApi from '@/hooks/useOrdenesApi';
 import { useSesion } from '@/lib/auth';
 import type { IClienteInput } from '@/interfaces/ICliente';
@@ -66,15 +66,14 @@ export default function NuevaOrdenPage() {
     error: errorEquipos,
     agregarEquipo,
   } = useEquiposApi();
-  // Técnicos: solo Admin puede pedir /usuarios → lo cargamos a
-  // demanda (autoCargar: false) en el effect de abajo.
-  const { usuarios: usuariosTodos, obtenerUsuarios } = useUsuariosApi({
-    autoCargar: false,
-  });
+  // Técnicos asignables (solo rol Tecnico y activos).
+  const {
+    tecnicos,
+    cargando: cargandoTecnicos,
+    error: errorTecnicos,
+  } = useTecnicosApi();
   // Alta de orden: sin listado propio.
   const { agregarOrden } = useOrdenesApi({ autoCargar: false });
-
-  const tecnicos = usuariosTodos.filter((u) => u.activo);
 
   // ---------- campos del formulario ----------
   const [clienteId, setClienteId] = useState('');
@@ -92,24 +91,21 @@ export default function NuevaOrdenPage() {
   const [modalCliente, setModalCliente] = useState(false);
   const [modalEquipo, setModalEquipo] = useState(false);
 
-  // Técnicos solo si es Admin (el GET es Admin-only).
-  useEffect(() => {
-    if (sesion?.rol === 'Admin') obtenerUsuarios();
-  }, [sesion, obtenerUsuarios]);
-
-  // Responsable por defecto: yo (la sesión). Patrón "adjust state
-  // during render" (permitido) en vez de setState dentro del effect
-  // — react-hooks/set-state-in-effect lo rechazaría.
-  const [sesionPrevia, setSesionPrevia] = useState(sesion);
-  if (sesionPrevia !== sesion) {
-    setSesionPrevia(sesion);
-    if (sesion) setUsuarioId(String(sesion.id));
+  // Responsable por defecto: yo, SOLO si soy técnico. Patrón
+  // "adjust state during render" (permitido) en vez de setState
+  // dentro del effect — react-hooks/set-state-in-effect lo rechazaría.
+  const [tecnicosPrevios, setTecnicosPrevios] = useState(tecnicos);
+  if (tecnicosPrevios !== tecnicos) {
+    setTecnicosPrevios(tecnicos);
+    if (!usuarioId && sesion && tecnicos.some((t) => t.id === sesion.id)) {
+      setUsuarioId(String(sesion.id));
+    }
   }
 
-  // Combinados de las dos listas auto-cargadas (mismo UX que el
+  // Combinados de las listas auto-cargadas (mismo UX que el
   // Promise.all original).
-  const cargando = cargandoClientes || cargandoEquipos;
-  const errorCarga = errorClientes ?? errorEquipos;
+  const cargando = cargandoClientes || cargandoEquipos || cargandoTecnicos;
+  const errorCarga = errorClientes ?? errorEquipos ?? errorTecnicos;
 
   // Cascada: al cambiar de cliente, el equipo vuelve a vacío.
   // (setState en handler de evento: permitido.)
@@ -165,7 +161,7 @@ export default function NuevaOrdenPage() {
       return;
     }
     if (!usuarioId) {
-      setErrorLocal('Falta el técnico responsable.');
+      setErrorLocal('Elegí el técnico responsable.');
       return;
     }
 
@@ -270,22 +266,20 @@ export default function NuevaOrdenPage() {
               />
             </div>
 
-            {/* Responsable: Admin elige; el resto usa su sesión */}
-            {sesion?.rol === 'Admin' && tecnicos.length > 0 ? (
+            {/* Responsable: solo usuarios con rol Técnico */}
+            {tecnicos.length > 0 ? (
               <Select
                 label="Técnico responsable *"
                 valor={usuarioId}
                 onChange={setUsuarioId}
-                opciones={tecnicos.map((u) => ({
-                  valor: u.id,
-                  texto: `${u.nombre} (${u.rol})`,
-                }))}
+                placeholder="Elegí un técnico…"
+                opciones={tecnicos.map((t) => ({ valor: t.id, texto: t.nombre }))}
                 disabled={enviando}
               />
             ) : (
-              <div className="rounded-lg border border-white/10 bg-panel-2 px-3 py-2 text-sm text-texto-2">
-                <span className="text-texto">Responsable:</span> {sesion?.nombre ?? '—'}
-                <span className="ml-2 text-xs">(tu usuario de sesión)</span>
+              <div className="rounded-lg border border-aviso/30 bg-aviso/10 px-3 py-2 text-sm text-aviso">
+                No hay técnicos activos. Un administrador tiene que dar de alta
+                un usuario con rol Técnico para poder asignar la orden.
               </div>
             )}
 

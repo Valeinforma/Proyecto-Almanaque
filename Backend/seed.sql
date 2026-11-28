@@ -8,6 +8,11 @@
 BEGIN;
 
 TRUNCATE TABLE
+  movimientos_caja,
+  factura_pagos,
+  factura_items,
+  facturas,
+  cajas,
   orden_repuesto_detalles,
   orden_detalles,
   ordenes_servicio,

@@ -26,6 +26,8 @@ import {
   Wrench,
   Package,
   UserCog,
+  Receipt,
+  Wallet,
   Settings,
   LogOut,
 } from 'lucide-react';
@@ -66,6 +68,14 @@ const MENU: GrupoMenu[] = [
       { href: '/ordenes', label: 'Órdenes', icono: ListOrdered, parte: 5 },
       { href: '/clientes', label: 'Clientes', icono: Users, parte: 3 },
       { href: '/equipos', label: 'Equipos', icono: Laptop, parte: 4 },
+    ],
+  },
+  {
+    // Facturación de presupuestos y caja: Admin y Recepción.
+    titulo: 'Facturación',
+    items: [
+      { href: '/facturacion', label: 'Facturación', icono: Receipt, parte: 8, roles: ['Admin', 'Recepcion'] },
+      { href: '/caja', label: 'Caja', icono: Wallet, parte: 8, roles: ['Admin', 'Recepcion'] },
     ],
   },
   {
@@ -113,7 +123,7 @@ export default function Sidebar({ sesion, abierto, onCerrar }: SidebarProps) {
 
       <aside
         className={`
-          fixed inset-y-0 left-0 z-40 flex w-64 flex-col
+          fixed inset-y-0 left-0 z-40 flex w-64 flex-col print:hidden
           border-r border-white/10 bg-panel
           transition-transform duration-200
           md:static md:translate-x-0
@@ -149,7 +159,7 @@ export default function Sidebar({ sesion, abierto, onCerrar }: SidebarProps) {
                 <ul className="flex flex-col gap-0.5">
                   {items.map((item) => {
                     // Ruta activa: resalta el item seleccionado.
-                    const activo = pathname === item.href;
+                    const activo = pathname === item.href || pathname.startsWith(`${item.href}/`);
                     const Icono = item.icono;
 
                     return (

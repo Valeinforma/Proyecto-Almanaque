@@ -9,17 +9,22 @@
 //
 // Al confirmar, el Context arma los DOS arrays de detalles y el
 // backend descuenta stock y recalcula el costo.
+//
+// El ítem se elige con <Autocompletar>: se escribe parte del
+// nombre y se despliegan solo los que coinciden.
 // ============================================================
 
 import { useState } from 'react';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
-import Select from '@/components/Select/Select';
+import Autocompletar from '@/components/Autocompletar/Autocompletar';
 import type { TipoLinea } from '@/components/OrdenDetalleContext/OrdenDetalleContext';
 
 interface OpcionLinea {
   id: number;
   texto: string;
+  /** Texto secundario del desplegable (precio, stock…). */
+  detalle?: string;
   stock?: number;
 }
 
@@ -83,13 +88,32 @@ export default function ModalAgregarLinea({
         </p>
       ) : (
         <>
-          <Select
+          <Autocompletar
             label={tipo === 'servicio' ? 'Servicio *' : 'Repuesto *'}
             valor={seleccion}
-            onChange={setSeleccion}
-            placeholder="Elegí…"
-            opciones={opciones.map((op) => ({ valor: op.id, texto: op.texto }))}
+            onChange={(v) => {
+              setSeleccion(v);
+              setErrorLocal(null);
+            }}
+            placeholder={
+              tipo === 'servicio'
+                ? 'Buscá un servicio por nombre…'
+                : 'Buscá un repuesto por nombre…'
+            }
+            textoSinResultados={
+              tipo === 'servicio'
+                ? 'Ningún servicio coincide con la búsqueda.'
+                : 'Ningún repuesto coincide con la búsqueda.'
+            }
+            opciones={opciones.map((op) => ({
+              valor: op.id,
+              texto: op.texto,
+              detalle: op.detalle,
+              // Sin stock: se ve en la lista pero no se puede elegir.
+              deshabilitada: op.stock !== undefined && op.stock <= 0,
+            }))}
             disabled={enviando}
+            autoFocus
           />
           <Input
             type="number"

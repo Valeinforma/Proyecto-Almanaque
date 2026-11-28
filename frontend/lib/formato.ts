@@ -30,3 +30,18 @@ export function formatearFecha(iso: string | null): string {
     year: 'numeric',
   }).format(fecha);
 }
+
+// Fecha + hora local corta.
+//   formatearFechaHora('2026-09-24T15:30:00Z') → "24/9/2026, 12:30"
+export function formatearFechaHora(iso: string | null): string {
+  if (!iso) return '—';
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return '—';
+  return new Intl.DateTimeFormat('es-AR', {
+    day: 'numeric',
+    month: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(fecha);
+}
