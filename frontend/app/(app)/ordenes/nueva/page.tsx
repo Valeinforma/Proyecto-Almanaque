@@ -17,8 +17,11 @@
 // agregan desde el detalle de la orden, donde se controla
 // el stock repuesto por repuesto.
 //
-// ALTA RÁPIDA: los selects de Cliente y Equipo llevan al final
-// una opción "+ Nuevo…" que abre un modal con el MISMO form de
+// Cliente, Equipo y Técnico usan <Autocompletar>: se escribe
+// para filtrar y se elige de la lista desplegada.
+//
+// ALTA RÁPIDA: los campos de Cliente y Equipo llevan al final
+// una acción "+ Nuevo…" que abre un modal con el MISMO form de
 // /clientes/nuevo y /equipos/nuevo (ClienteForm / EquipoForm).
 // Al guardar, el registro creado queda seleccionado en la orden
 // sin salir de la pantalla: los hooks ya agregan el ítem a su
@@ -33,7 +36,7 @@ import ClienteForm from '@/components/ClienteForm/ClienteForm';
 import EquipoForm from '@/components/EquipoForm/EquipoForm';
 import Input from '@/components/Input/Input';
 import Modal from '@/components/Modal/Modal';
-import Select from '@/components/Select/Select';
+import Autocompletar from '@/components/Autocompletar/Autocompletar';
 import TextArea from '@/components/TextArea/TextArea';
 import useClientesApi from '@/hooks/useClientesApi';
 import useEquiposApi from '@/hooks/useEquiposApi';
@@ -43,11 +46,6 @@ import { useSesion } from '@/lib/auth';
 import type { IClienteInput } from '@/interfaces/ICliente';
 import type { IEquipoInput } from '@/interfaces/IEquipo';
 import type { IOrdenInput } from '@/interfaces/IOrden';
-
-// Valores centinela de las opciones de acción de los selects.
-// (No pueden colisionar con un id: los ids son numéricos.)
-const NUEVO_CLIENTE = '__nuevo_cliente__';
-const NUEVO_EQUIPO = '__nuevo_equipo__';
 
 export default function NuevaOrdenPage() {
   const router = useRouter();
@@ -117,26 +115,6 @@ export default function NuevaOrdenPage() {
   const equiposDelCliente = equipos.filter(
     (eq) => eq.clienteId === Number(clienteId)
   );
-
-  // Los selects llevan al final una ACCIÓN ("+ Nuevo…"), no un
-  // valor: si la eligen, abrimos el modal y NO tocamos el estado
-  // del id. Ese re-render devuelve el select a la opción previa
-  // (es un controlado: `value` sigue siendo el id anterior).
-  const alCambiarClienteSelect = (valor: string) => {
-    if (valor === NUEVO_CLIENTE) {
-      setModalCliente(true);
-      return;
-    }
-    alCambiarCliente(valor);
-  };
-
-  const alCambiarEquipoSelect = (valor: string) => {
-    if (valor === NUEVO_EQUIPO) {
-      setModalEquipo(true);
-      return;
-    }
-    setEquipoId(valor);
-  };
 
   // Altas rápidas: si el backend falla, el error sube al form
   // (ApiError) y el modal queda abierto para corregir.
@@ -226,54 +204,55 @@ export default function NuevaOrdenPage() {
             className="flex flex-col gap-4"
           >
             {/* 1) Cliente → 2) equipo en cascada.
-                La última opción de cada uno es una ACCIÓN de alta. */}
+                Al final de cada lista, una ACCIÓN de alta rápida. */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Select
+              <Autocompletar
                 label="Cliente *"
                 valor={clienteId}
-                onChange={alCambiarClienteSelect}
-                placeholder="Elegí un cliente…"
-                opciones={[
-                  ...clientes.map((c) => ({
-                    valor: c.id,
-                    texto: `${c.nombre} ${c.apellido}`,
-                  })),
-                  { valor: NUEVO_CLIENTE, texto: '+ Nuevo cliente…' },
-                ]}
+                onChange={alCambiarCliente}
+                placeholder="Buscá por nombre o teléfono…"
+                textoSinResultados="Ningún cliente coincide."
+                opciones={clientes.map((c) => ({
+                  valor: c.id,
+                  texto: `${c.nombre} ${c.apellido}`,
+                  detalle: c.telefono ?? undefined,
+                }))}
+                accion={{ texto: '+ Nuevo cliente…', onSeleccionar: () => setModalCliente(true) }}
                 disabled={enviando}
               />
-              <Select
+              <Autocompletar
                 label="Equipo *"
                 valor={equipoId}
-                onChange={alCambiarEquipoSelect}
+                onChange={setEquipoId}
                 placeholder={
                   !clienteId
                     ? 'Primero elegí el cliente'
                     : equiposDelCliente.length === 0
                       ? 'Sin equipos — creá uno'
-                      : 'Elegí un equipo…'
+                      : 'Buscá por tipo, marca, modelo o S/N…'
                 }
+                textoSinResultados="Ningún equipo del cliente coincide."
                 disabled={!clienteId || enviando}
-                opciones={[
-                  ...equiposDelCliente.map((eq) => ({
-                    valor: eq.id,
-                    texto:
-                      [eq.tipo, eq.marca, eq.modelo].filter(Boolean).join(' ') ||
-                      `Equipo #${eq.id}`,
-                  })),
-                  { valor: NUEVO_EQUIPO, texto: '+ Nuevo equipo…' },
-                ]}
+                opciones={equiposDelCliente.map((eq) => ({
+                  valor: eq.id,
+                  texto:
+                    [eq.tipo, eq.marca, eq.modelo].filter(Boolean).join(' ') ||
+                    `Equipo #${eq.id}`,
+                  detalle: eq.numeroSerie ? `S/N ${eq.numeroSerie}` : undefined,
+                }))}
+                accion={{ texto: '+ Nuevo equipo…', onSeleccionar: () => setModalEquipo(true) }}
               />
             </div>
 
             {/* Responsable: solo usuarios con rol Técnico */}
             {tecnicos.length > 0 ? (
-              <Select
+              <Autocompletar
                 label="Técnico responsable *"
                 valor={usuarioId}
                 onChange={setUsuarioId}
-                placeholder="Elegí un técnico…"
-                opciones={tecnicos.map((t) => ({ valor: t.id, texto: t.nombre }))}
+                placeholder="Buscá un técnico…"
+                textoSinResultados="Ningún técnico coincide."
+                opciones={tecnicos.map((t) => ({ valor: t.id, texto: t.nombre, detalle: t.email }))}
                 disabled={enviando}
               />
             ) : (

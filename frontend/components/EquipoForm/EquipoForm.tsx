@@ -18,7 +18,7 @@
 import { useState } from 'react';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
-import Select from '@/components/Select/Select';
+import Autocompletar from '@/components/Autocompletar/Autocompletar';
 import type { ICliente } from '@/interfaces/ICliente';
 import type { IEquipo, IEquipoInput } from '@/interfaces/IEquipo';
 
@@ -102,14 +102,16 @@ export default function EquipoForm({
   return (
     <form onSubmit={alEnviar} className="flex flex-col gap-4">
       {/* Dueño: obligatorio — primero porque da contexto al resto */}
-      <Select
+      <Autocompletar
         label="Cliente *"
         valor={campos.clienteId}
         onChange={cambiar('clienteId')}
-        placeholder="Elegí un cliente…"
+        placeholder="Buscá por nombre o teléfono…"
+        textoSinResultados="Ningún cliente coincide."
         opciones={clientes.map((c) => ({
           valor: c.id,
           texto: `${c.nombre} ${c.apellido}`,
+          detalle: c.telefono ?? undefined,
         }))}
         disabled={enviando}
       />

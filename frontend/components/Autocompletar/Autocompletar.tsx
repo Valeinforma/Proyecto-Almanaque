@@ -12,10 +12,15 @@
 // Es controlado como Select: `valor` es el id elegido ('' = nada)
 // y `onChange` recibe el nuevo id como string.
 //
+// `accion` agrega una entrada FIJA al final de la lista (siempre
+// visible, haya o no coincidencias), ej. "+ Nuevo cliente…".
+//
 // Uso:
 //   <Autocompletar label="Servicio *" valor={id} onChange={setId}
 //     opciones={[{ valor: 1, texto: 'Cambio de pantalla',
 //                  detalle: '$25.000' }]} />
+//   <Autocompletar label="Cliente *" … accion={{
+//     texto: '+ Nuevo cliente…', onSeleccionar: abrirModal }} />
 // ============================================================
 
 import { useId, useRef, useState } from 'react';
@@ -43,6 +48,8 @@ interface AutocompletarProps {
   /** Máximo de resultados visibles a la vez (default 50). */
   maxResultados?: number;
   autoFocus?: boolean;
+  /** Entrada fija al final de la lista que dispara una acción. */
+  accion?: { texto: string; onSeleccionar: () => void };
 }
 
 // "Pantálla" → "pantalla": comparación sin tildes ni mayúsculas.
@@ -65,6 +72,7 @@ export default function Autocompletar({
   textoSinResultados = 'No hay coincidencias.',
   maxResultados = 50,
   autoFocus = false,
+  accion,
 }: AutocompletarProps) {
   const idAuto = useId();
   const listaId = `${idAuto}-lista`;
@@ -89,6 +97,10 @@ export default function Autocompletar({
       return palabras.every((p) => pajar.includes(p));
     })
     .slice(0, maxResultados);
+
+  // La acción (si hay) ocupa el último índice navegable.
+  const indiceAccion = accion ? coincidencias.length : -1;
+  const totalItems = coincidencias.length + (accion ? 1 : 0);
 
   function abrir() {
     if (disabled) return;
@@ -116,11 +128,15 @@ export default function Autocompletar({
     cerrar();
   }
 
+  function ejecutarAccion() {
+    cerrar();
+    accion?.onSeleccionar();
+  }
+
   function moverActivo(nuevo: number) {
     setActivo(nuevo);
     // Mantener visible la opción resaltada al moverse con el teclado.
-    const item = listaRef.current?.children[nuevo] as HTMLElement | undefined;
-    item?.scrollIntoView({ block: 'nearest' });
+    document.getElementById(`${listaId}-${nuevo}`)?.scrollIntoView({ block: 'nearest' });
   }
 
   function alTeclear(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -133,13 +149,17 @@ export default function Autocompletar({
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      moverActivo(Math.min(activo + 1, coincidencias.length - 1));
+      moverActivo(Math.max(Math.min(activo + 1, totalItems - 1), 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       moverActivo(Math.max(activo - 1, 0));
     } else if (e.key === 'Enter') {
       // Enter elige en vez de enviar el formulario.
       e.preventDefault();
+      if (activo === indiceAccion) {
+        ejecutarAccion();
+        return;
+      }
       const op = coincidencias[activo];
       if (op) elegir(op);
     } else if (e.key === 'Escape') {
@@ -178,7 +198,7 @@ export default function Autocompletar({
           aria-controls={listaId}
           aria-autocomplete="list"
           aria-activedescendant={
-            abierto && coincidencias[activo] ? `${listaId}-${activo}` : undefined
+            abierto && activo < totalItems ? `${listaId}-${activo}` : undefined
           }
           autoComplete="off"
           autoFocus={autoFocus}
@@ -261,6 +281,22 @@ export default function Autocompletar({
                   </li>
                 );
               })
+            )}
+
+            {accion && (
+              <li
+                id={`${listaId}-${indiceAccion}`}
+                role="option"
+                aria-selected={false}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={ejecutarAccion}
+                onMouseEnter={() => setActivo(indiceAccion)}
+                className={`mt-1 cursor-pointer border-t border-white/10 px-3 py-2 text-sm font-medium text-primario ${
+                  activo === indiceAccion ? 'bg-primario/10' : ''
+                }`}
+              >
+                <span className="ml-6">{accion.texto}</span>
+              </li>
             )}
           </ul>
         )}
