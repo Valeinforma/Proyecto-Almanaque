@@ -85,7 +85,7 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; sin candado "
 
 `Recibido → EnDiagnostico → Presupuestado → EnReparacion → Listo → Entregado`
 
-`PUT /api/ordenes/{id}/estado` permite pasar a cualquier estado (avanzar, retroceder, saltar pasos o reabrir una orden Entregada/Cancelada); solo devuelve 400 si se pide el mismo estado actual. Al salir de Entregado se borra `FechaEntrega`.
+`Cancelado` se puede marcar desde Recibido, EnDiagnostico, Presupuestado o EnReparacion. `PUT /api/ordenes/{id}/estado` valida las transiciones permitidas y devuelve 400 si no corresponde.
 
 ### Reglas de negocio
 
