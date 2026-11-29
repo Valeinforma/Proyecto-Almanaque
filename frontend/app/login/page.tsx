@@ -169,16 +169,6 @@ export default function LoginPage() {
               </button>
             </div>
 
-            {/* Recuperación de contraseña por email. */}
-            <div className="flex justify-end">
-              <Link
-                href="/recuperar"
-                className="text-xs text-primario transition-colors hover:text-sky-300"
-              >
-                ¿Olvidaste tu contraseña?
-              </Link>
-            </div>
-
             {/* Mensaje de error (credenciales o conexión). */}
             {error && (
               <p className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">

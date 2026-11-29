@@ -15,7 +15,6 @@ public class AppDbContext : DbContext
     public DbSet<Repuesto> Repuestos => Set<Repuesto>();
     public DbSet<OrdenDetalle> OrdenDetalles => Set<OrdenDetalle>();
     public DbSet<OrdenRepuestoDetalle> OrdenRepuestoDetalles => Set<OrdenRepuestoDetalle>();
-    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<Caja> Cajas => Set<Caja>();
     public DbSet<MovimientoCaja> MovimientosCaja => Set<MovimientoCaja>();
     public DbSet<Factura> Facturas => Set<Factura>();
@@ -59,18 +58,6 @@ public class AppDbContext : DbContext
             // email. El índice único evita cuentas duplicadas si dos
             // pedidos llegan al mismo tiempo.
             entity.HasIndex(u => u.Email).IsUnique();
-        });
-
-        modelBuilder.Entity<PasswordResetToken>(entity =>
-        {
-            // Un token no puede repetirse (se busca por hash).
-            entity.HasIndex(t => t.TokenHash).IsUnique();
-            entity.HasIndex(t => t.UsuarioId);
-
-            entity.HasOne(t => t.Usuario)
-                .WithMany()
-                .HasForeignKey(t => t.UsuarioId)
-                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Cliente>(entity =>

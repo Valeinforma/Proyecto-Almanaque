@@ -132,34 +132,6 @@ export function mensajeDeErrorGoogle(error: unknown): string {
   }
 }
 
-// ---------- recuperar contraseña ----------
-// POST /api/auth/recuperar → el backend responde SIEMPRE un mensaje
-// genérico (exista o no el email) para no filtrar cuentas.
-export async function solicitarRecuperacion(email: string): Promise<string> {
-  const respuesta = await api.post<{ mensaje?: string }>('/auth/recuperar', {
-    email,
-  });
-
-  return (
-    respuesta?.mensaje ??
-    'Si el email pertenece a una cuenta activa, te enviamos un enlace.'
-  );
-}
-
-// POST /api/auth/restablecer → canjea el token del email por la
-// contraseña nueva. ApiError(400) si el token venció o ya se usó.
-export async function restablecerPassword(
-  token: string,
-  password: string
-): Promise<string> {
-  const respuesta = await api.post<{ mensaje?: string }>('/auth/restablecer', {
-    token,
-    password,
-  });
-
-  return respuesta?.mensaje ?? 'Contraseña actualizada.';
-}
-
 // ---------- lectura con caché ----------
 // useSyncExternalStore exige que getSnapshot devuelva SIEMPRE el
 // mismo objeto mientras no cambie el valor crudo (sino React cree

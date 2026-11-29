@@ -39,24 +39,4 @@ public record GoogleLoginRequestDto
     public string IdToken { get; init; } = "";
 }
 
-// "Olvidé mi contraseña": solo el email. La respuesta del endpoint
-// es siempre genérica para no revelar qué cuentas existen.
-public record RecuperarPasswordRequestDto
-{
-    [Required]
-    [EmailAddress]
-    public string Email { get; init; } = "";
-}
-
-// Canje del token recibido por email por una contraseña nueva.
-public record RestablecerPasswordRequestDto
-{
-    [Required]
-    public string Token { get; init; } = "";
-
-    [Required]
-    [StringLength(100, MinimumLength = 6)]
-    public string Password { get; init; } = "";
-}
-
 public record UsuarioInfoDto(int Id, string Nombre, string Email, string Rol);

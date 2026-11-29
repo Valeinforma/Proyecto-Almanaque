@@ -35,12 +35,12 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; sin candado "
 ### Architecture
 
 - **Controllers** (12): `AuthController`, `ClientesController`, `EquiposController`, `OrdenesController`, `ServiciosController`, `RepuestosController`, `UsuariosController`, `DashboardController`, `CatalogoPublicoController`, `ArchivoController`, `FacturasController`, `CajaController`
-- `Models/` — 15 archivos: `Usuario`, `Cliente`, `Equipo`, `OrdenServicio`, `Servicio`, `Repuesto`, `OrdenDetalle`, `OrdenRepuestoDetalle`, `PasswordResetToken`, `EstadoOrden` (enum), `Roles` (constantes), `Caja`, `MovimientoCaja`, `Factura` (+ `FacturaItem`, `FacturaPago`), `FacturacionEnums` (`MetodoPago`, `TipoMovimientoCaja`, `EstadoCaja`, `TipoFactura`, `EstadoFactura`, `TipoItemFactura`)
+- `Models/` — 14 archivos: `Usuario`, `Cliente`, `Equipo`, `OrdenServicio`, `Servicio`, `Repuesto`, `OrdenDetalle`, `OrdenRepuestoDetalle`, `EstadoOrden` (enum), `Roles` (constantes), `Caja`, `MovimientoCaja`, `Factura` (+ `FacturaItem`, `FacturaPago`), `FacturacionEnums` (`MetodoPago`, `TipoMovimientoCaja`, `EstadoCaja`, `TipoFactura`, `EstadoFactura`, `TipoItemFactura`)
 - `Dtos/` — 9 archivos: Auth, Cliente, Equipo, Orden, Catalogo, Usuario, Dashboard, Factura, Caja
-- `Services/` — `AuthService` (login + BCrypt + tokens de recuperación), `FirebaseAuthService` (verificación de ID tokens de Google), `EmailSender`/`ResendEmailSender` (envío del link de recuperación), `HeaderAuthenticationHandler` (autenticación por header), `SupabaseStorageService` (subida de imágenes), `CajaCalculos` (arqueo / caja abierta, compartido por Caja y Facturas)
-- `Data/AppDbContext.cs` — 14 DbSets, precisiones decimales y relaciones
+- `Services/` — `AuthService` (login + registro + BCrypt), `FirebaseAuthService` (verificación de ID tokens de Google), `ImagenesCatalogo` (imagen obligatoria y borrado seguro de fotos), `HeaderAuthenticationHandler` (autenticación por header), `SupabaseStorageService` (subida de imágenes), `CajaCalculos` (arqueo / caja abierta, compartido por Caja y Facturas)
+- `Data/AppDbContext.cs` — 13 DbSets, precisiones decimales y relaciones
 - `Migrations/` — esquema generado por EF Core
-- `Program.cs` — DI, CORS, esquema de autenticación HeaderAuth, Swagger, HttpClient de Supabase/Firebase/Resend
+- `Program.cs` — DI, CORS, esquema de autenticación HeaderAuth, Swagger, HttpClient de Supabase/Firebase
 
 ### Database
 
@@ -62,13 +62,13 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; sin candado "
 - Usuarios seed: `admin@techfix.com`/`admin123` (Admin), `tecnico@techfix.com`/`tecnico123` (Tecnico), `recepcion@techfix.com`/`recepcion123` (Recepcion)
 - Contraseñas: hash BCrypt (nunca texto plano en la DB)
 - **Login con Google (Firebase)**: el frontend abre el popup con `signInWithPopup`, obtiene el ID token y lo manda a `POST /api/auth/google`. El backend lo verifica con `FirebaseAuthService` contra Identity Toolkit usando `Firebase:ApiKey` (API key web pública, sin service account), exige `emailVerified` y proveedor `google.com`, y busca/crea el usuario en la DB. Si el email no existe se crea con rol **Recepcion** (igual que `/registro`); si existe pero está inactivo → 403. La sesión devuelta es el mismo `{ id, nombre, email, rol }`. Proyecto Firebase: **`techfix-manager-4730`** (Google habilitado). La config del proveedor vive en `firebase.json`; para reaplicarla: `npx firebase-tools deploy --only auth`.
-- **Recuperar contraseña**: `POST /api/auth/recuperar` genera un token de un solo uso (expira en 1 h, se guarda solo su SHA-256 en `password_reset_tokens`) y manda el link `${Email:FrontendUrl}/restablecer?token=...` por email. Responde **siempre** el mismo mensaje genérico (no filtra qué emails existen). `POST /api/auth/restablecer` canjea el token por una contraseña nueva (BCrypt) y lo marca usado. Proveedor: si `Email:Smtp:User` está cargado se usa **SMTP de Gmail** (`SmtpEmailSender`, MailKit, `smtp.gmail.com:587` STARTTLS, con contraseña de aplicación de Google); si no, Resend (`ResendEmailSender`). Sin ningún proveedor configurado (desarrollo) el link se escribe en el log del backend.
+- **Sin "olvidé mi contraseña"**: la función se quitó (la tabla `password_reset_tokens` se borró con la migración `QuitarRecuperacionPassword`) porque Render free bloquea SMTP y Resend sin dominio propio solo entrega al dueño de la cuenta. Las contraseñas las cambia un Admin desde Usuarios (o la suya en Configuración).
 
 ### API groups (`/api/*`)
 
 | Grupo | Rutas | Roles con acceso |
 |-------|-------|------------------|
-| Auth | POST `/api/auth/login` (público), POST `/api/auth/registro` (público), POST `/api/auth/google` (público, ID token de Firebase), POST `/api/auth/recuperar` (público), POST `/api/auth/restablecer` (público), GET `/api/auth/me` | cualquiera autenticado |
+| Auth | POST `/api/auth/login` (público), POST `/api/auth/registro` (público), POST `/api/auth/google` (público, ID token de Firebase), GET `/api/auth/me` | cualquiera autenticado |
 | Clientes | GET/POST/PUT/DELETE `/api/clientes` | Admin, Tecnico, Recepcion |
 | Equipos | GET/POST/PUT/DELETE `/api/equipos` | Admin, Tecnico, Recepcion |
 | Órdenes | GET/POST/PUT/DELETE `/api/ordenes`, PUT `/api/ordenes/{id}/estado`, GET `/api/ordenes/tecnicos` (técnicos activos asignables) | Admin, Tecnico, Recepcion |
@@ -142,7 +142,7 @@ pnpm smoke          # smoke test de la capa de datos contra la API real
 - Opcional (modo directo): definir `NEXT_PUBLIC_API_URL` hace que el navegador llame al backend sin proxy; requiere CORS en el backend.
 - Producción (Render): definir `API_URL` en el servidor del frontend apuntando a la URL pública del backend, sin `/api` ni barra final.
 - **Firebase (Google)**: las claves web del proyecto `techfix-manager-4730` son públicas (viajan al navegador) y están como valor por defecto en `frontend/lib/firebase.ts` y `Backend/appsettings.json`, así que Google funciona en local y en Render sin configurar nada. Se pueden sobrescribir con `NEXT_PUBLIC_FIREBASE_*` (frontend) y `Firebase__ApiKey` (backend). En Firebase → Authentication → Settings → Dominios autorizados están `localhost` y `proyecto-almanaque.onrender.com`.
-- **Backend (Google + email)**: `Firebase:ApiKey` (la misma API key web), `Email:ApiKey` (Resend), `Email:From` (remitente verificado) y `Email:FrontendUrl` (URL pública del frontend para armar el link de recuperación). En producción se pasan como variables de entorno (`Firebase__ApiKey`, `Email__ApiKey`, etc.). El servicio `techfix-backend` de Render ya tiene `Email__ApiKey` y `Email__From=TechFix <onboarding@resend.dev>` cargados (verificados con un envío real: `POST /api/auth/recuperar` → `POST https://api.resend.com/emails` 200 → correo recibido con el link a `/restablecer`). `onboarding@resend.dev` solo entrega al dueño de la cuenta de Resend; para escribir a otros destinatarios hay que verificar un dominio propio en el dashboard de Resend (el key actual es de solo envío y no permite gestionar dominios). **Por eso la recuperación usa SMTP de Gmail**: en Render cargar `Email__Smtp__User` (cuenta Gmail), `Email__Smtp__Password` (contraseña de aplicación de 16 caracteres; requiere verificación en 2 pasos en la cuenta) y opcionalmente `Email__From=TechFix <cuenta@gmail.com>` (Gmail siempre envía desde la cuenta autenticada; de `From` solo se toma el nombre). Con `Email__Smtp__User` cargado, Resend deja de usarse.
+- **Backend (Google)**: `Firebase:ApiKey` (la misma API key web); en producción `Firebase__ApiKey`. Las variables `Email__*` que puedan quedar en Render ya no se usan.
 - **Imágenes del catálogo**: todo servicio/repuesto **activo** tiene que tener `imagenUrl` (400 si no; regla en `Services/ImagenesCatalogo.cs`). Una imagen solo se borra del bucket cuando ningún otro servicio/repuesto usa la misma URL. La tienda cae a `public/placeholder-producto.svg` (componente `ImagenProducto`) si una URL falta o no carga.
 
 ### Gotchas
@@ -160,7 +160,7 @@ pnpm smoke          # smoke test de la capa de datos contra la API real
 
 ## Dev Environment
 
-- **Resend MCP**: configurado en `.opencode/opencode.json` (versionable, sin secretos). El token se lee de `~/.config/opencode/resend.key` (fuera del repo, 36 bytes, sin salto de línea) mediante `{file:~/.config/opencode/resend.key}`; el process env no funciona porque OpenCode conserva el environment block con el que arrancó. Se conecta con `oauth: false` + header `Authorization: Bearer ...`. El key actual es de **solo envío**: sirve para `Email__ApiKey` del backend, pero las tools de administración (dominios, usage) devuelven `restricted_api_key`. Para enviar correos hay que pasar `from` explícitamente (ej. `TechFix <onboarding@resend.dev>`).
+- **Resend MCP**: configurado en `.opencode/opencode.json` (token en `~/.config/opencode/resend.key`). El backend ya no envía emails, así que solo queda como herramienta opcional de desarrollo.
 - Backend: `http://localhost:5137` (HTTP)
 - Swagger **siempre activo** (local y producción): `http://localhost:5137/swagger` (local) y `https://techfix-backend-z431.onrender.com/swagger` (producción). Con `Auth:Habilitada=false` (default) **no tiene candado "Authorize"** y "Try it out" funciona sin header; si se cambia a `true`, Swagger registra el scheme `HeaderAuth` y el candado pide el header `X-Usuario-Id` (ej. `1` = admin).
 - Frontend: `http://localhost:3000`
