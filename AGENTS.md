@@ -93,7 +93,7 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; sin candado "
 - El **stock** de repuestos se descuenta al agregarlos a una orden y se restaura al quitarlos o borrar la orden
 - `NumeroOrden` se autogenera consecutivo con formato `ORD-000001`
 - Los enums se envían/reciben como texto JSON (ej. `"Presupuestado"`), gracias a `JsonStringEnumConverter`
-- El **responsable** de una orden (`usuarioId`) tiene que ser un usuario activo con rol **Tecnico** (400 si no)
+- El **responsable** de una orden (`usuarioId`) tiene que ser un usuario activo de cualquier rol (400 si no); no hace falta asignar un técnico
 - `FechaEstimada` es un día: el backend la normaliza a las 12:00 UTC (Npgsql solo acepta `DateTime` UTC en `timestamptz`; el `<input type="date">` manda `"2026-12-05"` sin zona)
 - El PUT de la orden reescribe la cabecera (problema, fecha estimada, observaciones): el front la reenvía al agregar/quitar líneas
 

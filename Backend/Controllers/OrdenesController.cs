@@ -90,11 +90,13 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (equipo is null)
             return BadRequest(new { mensaje = "El equipo indicado no existe" });
 
-        var tecnicoValido = await db.Usuarios
-            .AnyAsync(u => u.Id == request.UsuarioId && u.Activo && u.Rol == Roles.Tecnico);
+        // El responsable puede ser cualquier usuario activo (técnico o
+        // quien carga la orden), así no hace falta asignar un técnico.
+        var responsableValido = await db.Usuarios
+            .AnyAsync(u => u.Id == request.UsuarioId && u.Activo);
 
-        if (!tecnicoValido)
-            return BadRequest(new { mensaje = "El responsable debe ser un técnico activo" });
+        if (!responsableValido)
+            return BadRequest(new { mensaje = "El responsable debe ser un usuario activo" });
 
         var orden = new OrdenServicio
         {
