@@ -43,10 +43,19 @@ builder.Services.AddHttpClient<FirebaseAuthService>(cliente =>
     cliente.Timeout = TimeSpan.FromSeconds(15);
 });
 
-builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(cliente =>
+// Email: SMTP (Gmail) si hay usuario SMTP cargado; si no, Resend.
+// Ver Services/EmailSender.cs.
+if (!string.IsNullOrWhiteSpace(builder.Configuration["Email:Smtp:User"]))
 {
-    cliente.Timeout = TimeSpan.FromSeconds(20);
-});
+    builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+}
+else
+{
+    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(cliente =>
+    {
+        cliente.Timeout = TimeSpan.FromSeconds(20);
+    });
+}
 
 // Storage de Supabase (imágenes del catálogo): options desde la
 // sección "Supabase" + HttpClient tipado para la Storage API.

@@ -140,7 +140,7 @@ export default function OrdenesVista() {
                     .filter(Boolean)
                     .join(' ')}
                   {orden.equipoNumeroSerie && (
-                    <span className="font-mono"> · S/N {orden.equipoNumeroSerie}</span>
+                    <span className="font-mono" title="Número de serie del equipo"> · N° serie {orden.equipoNumeroSerie}</span>
                   )}
                 </p>
               </div>

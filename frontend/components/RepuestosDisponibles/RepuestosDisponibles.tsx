@@ -13,7 +13,8 @@
 // ============================================================
 
 import { useState } from 'react';
-import { Package, MapPin, ArrowRight } from 'lucide-react';
+import { MapPin, ArrowRight } from 'lucide-react';
+import ImagenProducto from '@/components/ImagenProducto/ImagenProducto';
 import type { IRepuestoPublico } from '@/interfaces/IPublico';
 import { formatearPesos } from '@/lib/formato';
 import DetalleItem from '@/components/DetalleItem/DetalleItem';
@@ -56,23 +57,15 @@ export default function RepuestosDisponibles({ repuestos }: RepuestosDisponibles
                 key={repuesto.id}
                 className="group flex flex-col rounded-xl border border-white/5 bg-panel transition-colors hover:border-primario/40"
               >
-                {/* Miniatura: si el repuesto tiene foto subida al
-                    storage, la mostramos; si no, el panel decorativo
-                    con el icono del recurso (fallback original). */}
+                {/* Miniatura: foto del storage o la imagen por
+                    defecto (ImagenProducto nunca deja hueco). */}
                 <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-t-xl bg-panel-2">
-                  {repuesto.imagenUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- URL pública de Supabase Storage, fuera del optimizador de Next
-                    <img
-                      src={repuesto.imagenUrl}
-                      alt={repuesto.nombre}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                    />
-                  ) : (
-                    <span className="flex size-12 items-center justify-center rounded-full bg-primario/10 text-primario transition-colors group-hover:bg-primario group-hover:text-fondo">
-                      <Package className="size-6" />
-                    </span>
-                  )}
+                  <ImagenProducto
+                    src={repuesto.imagenUrl}
+                    alt={repuesto.nombre}
+                    className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                  />
+
 
                   {/* Badge de stock (estilo "¡Quedan N!"). */}
                   <span

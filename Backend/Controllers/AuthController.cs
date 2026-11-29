@@ -101,9 +101,9 @@ public class AuthController(
                     usuario.Email);
             }
 
-            // Sin API key no se envía nada: dejamos el link en el log
-            // para poder probar el flujo en desarrollo.
-            if (string.IsNullOrWhiteSpace(config["Email:ApiKey"]))
+            // Sin proveedor configurado no se envía nada: dejamos el link
+            // en el log para poder probar el flujo en desarrollo.
+            if (!emailSender.Configurado)
             {
                 logger.LogWarning(
                     "Email sin configurar. Link de recuperación para {Email}: {Enlace}",

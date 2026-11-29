@@ -66,6 +66,16 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
       setErrorLocal('El precio debe ser un número mayor o igual a 0.');
       return;
     }
+    // Todo lo activo aparece en la tienda: tiene que tener foto.
+    const tieneFoto = puedeSubirFoto ? Boolean(archivo || imagenUrl) : Boolean(inicial?.imagenUrl);
+    if (activo && !tieneFoto) {
+      setErrorLocal(
+        puedeSubirFoto
+          ? 'La foto es obligatoria para los servicios activos (se muestran en la tienda).'
+          : 'Sin foto el servicio no puede estar activo: desmarcá «Activo» y pedile a un Administrador que cargue la foto.'
+      );
+      return;
+    }
 
     setErrorLocal(null);
     setErrorBackend(null);
@@ -136,7 +146,7 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
       {/* Foto de catálogo: visible solo para Admin (regla de rol). */}
       {puedeSubirFoto && (
         <CampoImagen
-          label="Foto del servicio"
+          label="Foto del servicio *"
           urlActual={imagenUrl}
           onCambio={setArchivo}
           onQuitarGuardada={() => setImagenUrl(null)}

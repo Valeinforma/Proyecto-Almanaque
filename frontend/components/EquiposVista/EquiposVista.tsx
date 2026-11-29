@@ -111,7 +111,7 @@ export default function EquiposVista() {
 
               {/* Serie + descripción */}
               <div className="mt-3 flex flex-col gap-1 text-xs text-texto-2">
-                <span className="font-mono">S/N: {equipo.numeroSerie ?? '—'}</span>
+                <span className="font-mono" title="Número de serie del equipo">N° serie: {equipo.numeroSerie ?? '—'}</span>
                 {equipo.descripcion && (
                   <span className="line-clamp-2">{equipo.descripcion}</span>
                 )}

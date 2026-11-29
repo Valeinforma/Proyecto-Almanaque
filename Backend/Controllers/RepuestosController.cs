@@ -47,6 +47,9 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
     [HttpPost]
     public async Task<IActionResult> Crear([FromBody] RepuestoCreateDto request)
     {
+        if (ImagenesCatalogo.FaltaImagen(request.Activo, request.ImagenUrl))
+            return BadRequest(new { mensaje = ImagenesCatalogo.MensajeObligatoria });
+
         var repuesto = new Repuesto
         {
             Nombre = request.Nombre.Trim(),
@@ -71,20 +74,24 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
         if (repuesto is null)
             return NotFound(new { mensaje = "Repuesto no encontrado" });
 
+        if (ImagenesCatalogo.FaltaImagen(request.Activo, request.ImagenUrl))
+            return BadRequest(new { mensaje = ImagenesCatalogo.MensajeObligatoria });
+
+        var imagenVieja = repuesto.ImagenUrl;
+
         repuesto.Nombre = request.Nombre.Trim();
         repuesto.Descripcion = request.Descripcion;
         repuesto.Precio = request.Precio;
         repuesto.Stock = request.Stock;
         repuesto.Activo = request.Activo;
-
-        // Si la foto cambió (o se quitó), borramos la vieja del
-        // bucket. Best-effort: no interrumpe la edición.
-        if (repuesto.ImagenUrl != request.ImagenUrl)
-            await storage.EliminarImagenAsync(repuesto.ImagenUrl);
-
         repuesto.ImagenUrl = request.ImagenUrl;
 
         await db.SaveChangesAsync();
+
+        // Si la foto cambió (o se quitó), borramos la vieja del
+        // bucket cuando ya nadie la usa. Best-effort.
+        if (imagenVieja != request.ImagenUrl)
+            await ImagenesCatalogo.EliminarSiHuerfanaAsync(db, storage, imagenVieja);
 
         return Ok(new { mensaje = "Repuesto actualizado" });
     }
@@ -105,8 +112,8 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
         db.Repuestos.Remove(repuesto);
         await db.SaveChangesAsync();
 
-        // Foto del repuesto: borrarla del bucket (best-effort).
-        await storage.EliminarImagenAsync(repuesto.ImagenUrl);
+        // Foto del repuesto: borrarla del bucket si nadie más la usa.
+        await ImagenesCatalogo.EliminarSiHuerfanaAsync(db, storage, repuesto.ImagenUrl);
 
         return Ok(new { mensaje = "Repuesto eliminado" });
     }

@@ -48,6 +48,9 @@ public class ServiciosController(AppDbContext db, SupabaseStorageService storage
     [Authorize(Roles = "Admin,Tecnico")]
     public async Task<IActionResult> Crear([FromBody] ServicioCreateDto request)
     {
+        if (ImagenesCatalogo.FaltaImagen(request.Activo, request.ImagenUrl))
+            return BadRequest(new { mensaje = ImagenesCatalogo.MensajeObligatoria });
+
         var servicio = new Servicio
         {
             Nombre = request.Nombre.Trim(),
@@ -72,18 +75,22 @@ public class ServiciosController(AppDbContext db, SupabaseStorageService storage
         if (servicio is null)
             return NotFound(new { mensaje = "Servicio no encontrado" });
 
+        if (ImagenesCatalogo.FaltaImagen(request.Activo, request.ImagenUrl))
+            return BadRequest(new { mensaje = ImagenesCatalogo.MensajeObligatoria });
+
+        var imagenVieja = servicio.ImagenUrl;
+
         servicio.Nombre = request.Nombre.Trim();
         servicio.Descripcion = request.Descripcion;
         servicio.Precio = request.Precio;
         servicio.Activo = request.Activo;
-
-        // Foto vieja → fuera del bucket si cambió (best-effort).
-        if (servicio.ImagenUrl != request.ImagenUrl)
-            await storage.EliminarImagenAsync(servicio.ImagenUrl);
-
         servicio.ImagenUrl = request.ImagenUrl;
 
         await db.SaveChangesAsync();
+
+        // Foto vieja → fuera del bucket si cambió y nadie más la usa.
+        if (imagenVieja != request.ImagenUrl)
+            await ImagenesCatalogo.EliminarSiHuerfanaAsync(db, storage, imagenVieja);
 
         return Ok(new { mensaje = "Servicio actualizado" });
     }
@@ -105,8 +112,8 @@ public class ServiciosController(AppDbContext db, SupabaseStorageService storage
         db.Servicios.Remove(servicio);
         await db.SaveChangesAsync();
 
-        // Foto del servicio: borrarla del bucket (best-effort).
-        await storage.EliminarImagenAsync(servicio.ImagenUrl);
+        // Foto del servicio: borrarla del bucket si nadie más la usa.
+        await ImagenesCatalogo.EliminarSiHuerfanaAsync(db, storage, servicio.ImagenUrl);
 
         return Ok(new { mensaje = "Servicio eliminado" });
     }

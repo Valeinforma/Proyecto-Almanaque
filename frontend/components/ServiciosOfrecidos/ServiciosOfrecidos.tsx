@@ -29,6 +29,7 @@ import {
 import type { IServicioPublico } from '@/interfaces/IPublico';
 import { formatearPesos } from '@/lib/formato';
 import DetalleItem from '@/components/DetalleItem/DetalleItem';
+import ImagenProducto from '@/components/ImagenProducto/ImagenProducto';
 
 // Palabras clave → icono. Se recorren en orden; la primera que
 // matchee (sobre nombre + descripción) gana.
@@ -87,25 +88,20 @@ export default function ServiciosOfrecidos({ servicios }: ServiciosOfrecidosProp
               key={servicio.id}
               className="group rounded-xl border border-white/5 bg-panel p-5 transition-colors hover:border-primario/40"
             >
-              {/* Foto del servicio (si se subió al storage) o el
-                  icono por palabras clave (fallback original). */}
-              {servicio.imagenUrl ? (
-                <div className="h-24 w-full overflow-hidden rounded-lg bg-panel-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- URL pública de Supabase Storage, fuera del optimizador de Next */}
-                  <img
-                    src={servicio.imagenUrl}
-                    alt={servicio.nombre}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                  />
-                </div>
-              ) : (
-                <span className="flex size-10 items-center justify-center rounded-lg bg-primario/10 text-primario transition-colors group-hover:bg-primario group-hover:text-fondo">
-                  <Icono className="size-5" />
-                </span>
-              )}
+              {/* Foto del servicio (storage) o la imagen por
+                  defecto: siempre hay imagen en la tienda. */}
+              <div className="h-24 w-full overflow-hidden rounded-lg bg-panel-2">
+                <ImagenProducto
+                  src={servicio.imagenUrl}
+                  alt={servicio.nombre}
+                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                />
+              </div>
 
-              <h3 className="mt-4 font-semibold text-texto">{servicio.nombre}</h3>
+              <h3 className="mt-4 flex items-center gap-2 font-semibold text-texto">
+                <Icono className="size-4 shrink-0 text-primario" />
+                {servicio.nombre}
+              </h3>
 
               {servicio.descripcion && (
                 <p className="mt-1 text-sm text-texto-2">{servicio.descripcion}</p>

@@ -24,7 +24,7 @@ import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import useOrdenDetalleApi from '@/hooks/useOrdenDetalleApi';
 import { useSesion } from '@/lib/auth';
-import { transicionesDesde } from '@/types/estados';
+import { ETIQUETAS_ESTADO, transicionesDesde } from '@/types/estados';
 import type { EstadoOrden } from '@/types/estados';
 import type { IOrden, IOrdenEstadoInput } from '@/interfaces/IOrden';
 import type { IRepuesto } from '@/interfaces/IRepuesto';
@@ -137,7 +137,13 @@ export function OrdenDetalleProvider({
     if (texto) {
       if (cambioA === 'EnDiagnostico') cuerpo.diagnostico = texto;
       else if (cambioA === 'Listo') cuerpo.solucion = texto;
-      else cuerpo.observaciones = texto;
+      else {
+        // Observaciones se SUMA al texto previo (no lo pisa), con
+        // prefijo del estado destino para dejar historial.
+        const linea = `[${ETIQUETAS_ESTADO[cambioA!]}] ${texto}`;
+        const previas = orden?.observaciones?.trim();
+        cuerpo.observaciones = previas ? `${previas}\n${linea}` : linea;
+      }
     }
     await cambiarEstado(cuerpo);
     setCambioA(null);

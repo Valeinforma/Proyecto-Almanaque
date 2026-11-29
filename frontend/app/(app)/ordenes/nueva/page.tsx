@@ -229,7 +229,7 @@ export default function NuevaOrdenPage() {
                     ? 'Primero elegí el cliente'
                     : equiposDelCliente.length === 0
                       ? 'Sin equipos — creá uno'
-                      : 'Buscá por tipo, marca, modelo o S/N…'
+                      : 'Buscá por tipo, marca, modelo o N° de serie…'
                 }
                 textoSinResultados="Ningún equipo del cliente coincide."
                 disabled={!clienteId || enviando}
@@ -238,7 +238,7 @@ export default function NuevaOrdenPage() {
                   texto:
                     [eq.tipo, eq.marca, eq.modelo].filter(Boolean).join(' ') ||
                     `Equipo #${eq.id}`,
-                  detalle: eq.numeroSerie ? `S/N ${eq.numeroSerie}` : undefined,
+                  detalle: eq.numeroSerie ? `N° serie ${eq.numeroSerie}` : undefined,
                 }))}
                 accion={{ texto: '+ Nuevo equipo…', onSeleccionar: () => setModalEquipo(true) }}
               />

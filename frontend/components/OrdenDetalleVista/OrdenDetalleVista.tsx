@@ -31,6 +31,10 @@ import {
   Wrench,
   Package,
   Receipt,
+  ArrowRight,
+  Ban,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 import Button from '@/components/Button/Button';
 import Modal from '@/components/Modal/Modal';
@@ -45,7 +49,7 @@ import useFacturasApi from '@/hooks/useFacturasApi';
 import { useSesion } from '@/lib/auth';
 import { useOrdenDetalle } from '@/components/OrdenDetalleContext/OrdenDetalleContext';
 import { formatearFecha, formatearPesos } from '@/lib/formato';
-import { ETIQUETAS_ESTADO } from '@/types/estados';
+import { DESCRIPCION_ESTADO, ETIQUETAS_ESTADO } from '@/types/estados';
 import { ESTADOS_FACTURABLES } from '@/types/facturacion';
 import type { IFacturaInput } from '@/interfaces/IFacturacion';
 
@@ -126,6 +130,11 @@ export default function OrdenDetalleVista() {
     ESTADOS_FACTURABLES.includes(orden.estado) &&
     (sesion?.rol === 'Admin' || sesion?.rol === 'Recepcion');
 
+  // Cambio de estado: un único paso "hacia adelante" en el flujo
+  // y Cancelar como rama lateral (TRANSICIONES en types/estados).
+  const siguiente = permitidos.find((e) => e !== 'Cancelado') ?? null;
+  const puedeCancelar = permitidos.includes('Cancelado');
+
   async function emitir(datos: IFacturaInput) {
     const nueva = await emitirFactura(datos);
     setFacturando(false);
@@ -158,7 +167,7 @@ export default function OrdenDetalleVista() {
               {orden.clienteNombre} ·{' '}
               <span className="text-texto">{equipoTitulo || 'Equipo sin detalle'}</span>
               {orden.equipoNumeroSerie && (
-                <span className="font-mono"> · S/N {orden.equipoNumeroSerie}</span>
+                <span className="font-mono" title="Número de serie del equipo"> · N° serie {orden.equipoNumeroSerie}</span>
               )}
             </p>
           </div>
@@ -200,33 +209,92 @@ export default function OrdenDetalleVista() {
 
       {/* ---------- cambiar estado ---------- */}
       <div className="mt-4 rounded-xl border border-white/10 bg-panel p-5">
-        <h2 className="text-sm font-semibold text-texto">Cambiar estado</h2>
+        <h2 className="text-sm font-semibold text-texto">Estado de la orden</h2>
 
-        {permitidos.length === 0 ? (
-          <p className="mt-2 text-sm text-texto-2">
-            Orden cerrada ({ETIQUETAS_ESTADO[orden.estado]}) — no admite más
-            cambios de estado.
+        {/* Estado actual + qué significa */}
+        <div className="mt-3 flex items-start gap-3 rounded-lg bg-panel-2 p-3">
+          <EstadoBadge estado={orden.estado} />
+          <p className="text-sm text-texto-2">{DESCRIPCION_ESTADO[orden.estado]}</p>
+        </div>
+
+        {siguiente === null && !puedeCancelar ? (
+          <p
+            className={`mt-3 flex items-center gap-2 text-sm ${
+              orden.estado === 'Entregado' ? 'text-exito' : 'text-texto-2'
+            }`}
+          >
+            {orden.estado === 'Entregado' ? (
+              <CheckCircle2 className="size-4" />
+            ) : (
+              <Ban className="size-4" />
+            )}
+            Orden cerrada: no admite más cambios de estado.
           </p>
         ) : (
-          <>
-            <p className="mt-1 text-xs text-texto-2">
-              Desde{' '}
-              <span className="text-texto">{ETIQUETAS_ESTADO[orden.estado]}</span>{' '}
-              solo se permite avanzar a:
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {permitidos.map((destino) => (
-                <Button
-                  key={destino}
-                  tamano="sm"
-                  variante={destino === 'Cancelado' ? 'danger' : 'secondary'}
-                  onClick={() => setCambioA(destino)}
-                >
-                  {destino === 'Cancelado' ? 'Cancelar orden' : ETIQUETAS_ESTADO[destino]}
-                </Button>
-              ))}
-            </div>
-          </>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-stretch">
+            {/* Paso siguiente: acción principal */}
+            {siguiente && (
+              <button
+                type="button"
+                onClick={() => setCambioA(siguiente)}
+                className="group flex flex-1 cursor-pointer items-center gap-3 rounded-lg border border-primario/40 bg-primario/10 p-3 text-left transition-colors hover:bg-primario/20"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primario text-fondo">
+                  <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-texto">
+                    Avanzar a «{ETIQUETAS_ESTADO[siguiente]}»
+                  </span>
+                  <span className="block text-xs text-texto-2">
+                    {DESCRIPCION_ESTADO[siguiente]}
+                  </span>
+                </span>
+              </button>
+            )}
+
+            {/* Cancelar: acción secundaria, separada */}
+            {puedeCancelar && (
+              <Button
+                variante="danger"
+                tamano="sm"
+                className="sm:self-center"
+                onClick={() => setCambioA('Cancelado')}
+              >
+                <Ban className="size-4" />
+                Cancelar orden
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Avisos antes de avanzar */}
+        {siguiente === 'Presupuestado' && orden.costo <= 0 && (
+          <p className="mt-3 flex items-start gap-2 rounded-lg border border-aviso/30 bg-aviso/10 px-3 py-2 text-xs text-aviso">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            La orden todavía no tiene costo. Cargá servicios o repuestos en
+            «Detalles de la orden» antes de pasarla a presupuesto.
+          </p>
+        )}
+        {siguiente === 'Entregado' && !facturada && (
+          <p className="mt-3 flex items-start gap-2 rounded-lg border border-aviso/30 bg-aviso/10 px-3 py-2 text-xs text-aviso">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>
+              La orden no está facturada.
+              {puedeFacturar && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    onClick={() => setFacturando(true)}
+                    className="cursor-pointer font-semibold underline"
+                  >
+                    Facturar antes de entregar
+                  </button>
+                </>
+              )}
+            </span>
+          </p>
         )}
       </div>
 
@@ -420,7 +488,13 @@ export default function OrdenDetalleVista() {
       <Modal
         abierto={cambioA !== null}
         onCerrar={() => setCambioA(null)}
-        titulo={cambioA ? `Cambiar a «${ETIQUETAS_ESTADO[cambioA]}»` : ''}
+        titulo={
+          cambioA === 'Cancelado'
+            ? 'Cancelar orden'
+            : cambioA
+              ? `Avanzar a «${ETIQUETAS_ESTADO[cambioA]}»`
+              : ''
+        }
       >
         {cambioA && (
           <ModalCambioEstado

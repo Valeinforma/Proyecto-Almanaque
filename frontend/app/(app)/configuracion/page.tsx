@@ -15,8 +15,8 @@
 // 2. MI CONTRASEÑA — la API no tiene
 //    "cambiar mi contraseña". Sí permite que un ADMIN cambie
 //    la suya con PUT /usuarios/{id} (el mismo módulo de la
-//    Parte 7). Los demás roles ven el aviso de que solo un
-//    Administrador puede hacerlo desde Usuarios.
+//    Parte 7). La sección SOLO se muestra al Admin; los demás
+//    roles no la ven.
 //
 // 3. SISTEMA — ping al health del backend (GET /, en la raíz,
 //    NO bajo /api), datos de la sesión y del stack.
@@ -223,69 +223,60 @@ export default function ConfiguracionPage() {
         </form>
       </section>
 
-      {/* ---------- 2) Mi contraseña ---------- */}
-      <section className="mt-4 rounded-xl border border-white/10 bg-panel p-5">
-        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-texto">
-          <KeyRound className="size-4 text-primario" />
-          Cambiar mi contraseña
-        </h2>
+      {/* ---------- 2) Mi contraseña (solo Admin) ---------- */}
+      {esAdmin && (
+        <section className="mt-4 rounded-xl border border-white/10 bg-panel p-5">
+          <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-texto">
+            <KeyRound className="size-4 text-primario" />
+            Cambiar mi contraseña
+          </h2>
 
-        {esAdmin ? (
-          <>
-            <p className="mb-4 text-xs text-texto-2">
-              Como Administrador podés reemplazar la contraseña de tu propio
-              usuario (la API lo permite con{' '}
-              <span className="font-mono">PUT /usuarios/&#123;id&#125;</span>).
-            </p>
-
-            <form onSubmit={cambiarPassword} className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  type="password"
-                  label="Nueva contraseña *"
-                  valor={nueva}
-                  onChange={setNueva}
-                  placeholder="Mínimo 6 caracteres"
-                  autoComplete="new-password"
-                  disabled={passEnviando}
-                />
-                <Input
-                  type="password"
-                  label="Repetir contraseña *"
-                  valor={repetir}
-                  onChange={setRepetir}
-                  autoComplete="new-password"
-                  disabled={passEnviando}
-                />
-              </div>
-
-              {passError && (
-                <p className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
-                  {passError}
-                </p>
-              )}
-              {passOk && (
-                <p className="rounded-lg border border-exito/30 bg-exito/10 px-3 py-2 text-sm text-exito">
-                  Contraseña actualizada. No hace falta volver a iniciar sesión.
-                </p>
-              )}
-
-              <div className="flex justify-end">
-                <Button type="submit" loading={passEnviando}>
-                  Actualizar contraseña
-                </Button>
-              </div>
-            </form>
-          </>
-        ) : (
-          <p className="rounded-lg border border-aviso/30 bg-aviso/10 px-3 py-2 text-sm text-aviso">
-            Tu rol ({sesion?.rol}) no puede cambiar contraseñas desde la API:
-            el endpoint <span className="font-mono">PUT /usuarios/&#123;id&#125;</span>{' '}
-            es solo de Administrador. Pedile a un Admin que lo haga desde
-            Usuarios.
+          <p className="mb-4 text-xs text-texto-2">
+            Como Administrador podés reemplazar la contraseña de tu propio
+            usuario (la API lo permite con{' '}
+            <span className="font-mono">PUT /usuarios/&#123;id&#125;</span>).
           </p>
-        )}
-      </section>
+
+          <form onSubmit={cambiarPassword} className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                type="password"
+                label="Nueva contraseña *"
+                valor={nueva}
+                onChange={setNueva}
+                placeholder="Mínimo 6 caracteres"
+                autoComplete="new-password"
+                disabled={passEnviando}
+              />
+              <Input
+                type="password"
+                label="Repetir contraseña *"
+                valor={repetir}
+                onChange={setRepetir}
+                autoComplete="new-password"
+                disabled={passEnviando}
+              />
+            </div>
+
+            {passError && (
+              <p className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+                {passError}
+              </p>
+            )}
+            {passOk && (
+              <p className="rounded-lg border border-exito/30 bg-exito/10 px-3 py-2 text-sm text-exito">
+                Contraseña actualizada. No hace falta volver a iniciar sesión.
+              </p>
+            )}
+
+            <div className="flex justify-end">
+              <Button type="submit" loading={passEnviando}>
+                Actualizar contraseña
+              </Button>
+            </div>
+          </form>
+        </section>
+      )}
 
       {/* ---------- 3) Sistema ---------- */}
       <section className="mt-4 rounded-xl border border-white/10 bg-panel p-5">

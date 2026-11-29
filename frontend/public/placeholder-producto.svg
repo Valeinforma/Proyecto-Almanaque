@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Producto sin imagen">
+  <rect width="400" height="300" fill="#172033"/>
+  <g fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.55">
+    <rect x="150" y="95" width="100" height="110" rx="10"/>
+    <path d="M150 125h100M175 95v-20M225 95v-20M175 205v20M225 205v20M150 150h-20M250 150h20"/>
+  </g>
+  <text x="200" y="262" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" fill="#94a3b8">TechFix</text>
+</svg>

@@ -39,6 +39,18 @@ export const ETIQUETAS_ESTADO: Record<EstadoOrden, string> = {
   Cancelado: 'Cancelado',
 };
 
+// Qué significa cada estado (se muestra en el panel de cambio
+// de estado del detalle de orden).
+export const DESCRIPCION_ESTADO: Record<EstadoOrden, string> = {
+  Recibido: 'El equipo ingresó al taller y espera revisión.',
+  EnDiagnostico: 'Un técnico está revisando el equipo para encontrar la falla.',
+  Presupuestado: 'El presupuesto está armado y espera la aprobación del cliente.',
+  EnReparacion: 'El cliente aprobó y el equipo se está reparando.',
+  Listo: 'La reparación terminó: el equipo está listo para retirar.',
+  Entregado: 'El cliente retiró el equipo. La orden está cerrada.',
+  Cancelado: 'La orden se canceló y no avanza más.',
+};
+
 // Transiciones permitidas: COPIADAS del backend
 // (OrdenesController.Transiciones). Si el backend cambia las
 // reglas, hay que actualizar este mapa para que el frontend

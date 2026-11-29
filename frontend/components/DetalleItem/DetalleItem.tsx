@@ -17,7 +17,8 @@
 
 import Link from 'next/link';
 import Modal from '@/components/Modal/Modal';
-import { Package, Wrench, MapPin, ArrowRight } from 'lucide-react';
+import { MapPin, ArrowRight } from 'lucide-react';
+import ImagenProducto from '@/components/ImagenProducto/ImagenProducto';
 import type { IRepuestoPublico, IServicioPublico } from '@/interfaces/IPublico';
 import { formatearPesos } from '@/lib/formato';
 
@@ -40,22 +41,15 @@ export default function DetalleItem({ item, onCerrar }: DetalleItemProps) {
       onCerrar={onCerrar}
       titulo={esRepuesto ? 'Detalle del repuesto' : 'Detalle del servicio'}
     >
-      {/* Foto grande del ítem (o el icono de fallback, igual
-          que en la tarjeta). */}
-      {item.imagenUrl ? (
-        <div className="h-44 w-full overflow-hidden rounded-lg bg-panel-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- URL pública de Supabase Storage, fuera del optimizador de Next */}
-          <img
-            src={item.imagenUrl}
-            alt={item.nombre}
-            className="h-full w-full object-cover"
-          />
-        </div>
-      ) : (
-        <span className="flex size-12 items-center justify-center rounded-full bg-primario/10 text-primario">
-          {esRepuesto ? <Package className="size-6" /> : <Wrench className="size-6" />}
-        </span>
-      )}
+      {/* Foto grande del ítem (o la imagen por defecto). */}
+      <div className="h-44 w-full overflow-hidden rounded-lg bg-panel-2">
+        <ImagenProducto
+          src={item.imagenUrl}
+          alt={item.nombre}
+          lazy={false}
+          className="h-full w-full object-cover"
+        />
+      </div>
 
       {/* Nombre + precio de referencia. */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">

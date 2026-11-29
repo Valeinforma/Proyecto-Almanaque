@@ -63,6 +63,11 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
       setErrorLocal('El stock debe ser un número entero mayor o igual a 0.');
       return;
     }
+    // Todo lo activo puede aparecer en la tienda: tiene que tener foto.
+    if (activo && !archivo && !imagenUrl) {
+      setErrorLocal('La foto es obligatoria para los repuestos activos (se muestran en la tienda).');
+      return;
+    }
 
     setErrorLocal(null);
     setErrorBackend(null);
@@ -140,7 +145,7 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
       </div>
 
       <CampoImagen
-        label="Foto del repuesto"
+        label="Foto del repuesto *"
         urlActual={imagenUrl}
         onCambio={setArchivo}
         onQuitarGuardada={() => setImagenUrl(null)}

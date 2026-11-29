@@ -66,7 +66,7 @@ INSERT INTO servicios (id, nombre, descripcion, precio, activo, imagen_url) VALU
 (7, 'Limpieza interna', 'Limpieza de polvo y cambio de pasta térmica', 4000, true, 'https://htvbibkiuruugelayepw.supabase.co/storage/v1/object/public/StorageFix/imagenes/repuestos/eeb76e67949449a9ba5388ca3dc36d95.jpg'),
 (8, 'Reparación de placa', 'Reparación de componentes de la placa madre', 18000, true, 'https://htvbibkiuruugelayepw.supabase.co/storage/v1/object/public/StorageFix/imagenes/repuestos/fbc74d4438b4494e95efdbd54751ade6.jpg'),
 (9, 'Cambio de teclado', 'Reemplazo de teclado integrado', 9500, true, 'https://htvbibkiuruugelayepw.supabase.co/storage/v1/object/public/StorageFix/imagenes/servicios/f1d01ff0a83e462a8dbee81197275eaa.jpg'),
-(10, 'Actualización de firmware', 'Actualización de software de sistema', 2500, false, NULL);
+(10, 'Actualización de firmware', 'Actualización de software de sistema', 2500, false, 'https://htvbibkiuruugelayepw.supabase.co/storage/v1/object/public/StorageFix/imagenes/servicios/96c74caed597400dba54e4e443d52c2a.jpg');
 
 -- ------------------------------------------------------------
 -- REPUESTOS
