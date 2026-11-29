@@ -12,17 +12,6 @@ namespace Backend.Controllers;
 [Authorize(Roles = "Admin,Tecnico,Recepcion")]
 public class OrdenesController(AppDbContext db) : ControllerBase
 {
-    private static readonly Dictionary<EstadoOrden, EstadoOrden[]> Transiciones = new()
-    {
-        [EstadoOrden.Recibido] = [EstadoOrden.EnDiagnostico, EstadoOrden.Cancelado],
-        [EstadoOrden.EnDiagnostico] = [EstadoOrden.Presupuestado, EstadoOrden.Cancelado],
-        [EstadoOrden.Presupuestado] = [EstadoOrden.EnReparacion, EstadoOrden.Cancelado],
-        [EstadoOrden.EnReparacion] = [EstadoOrden.Listo, EstadoOrden.Cancelado],
-        [EstadoOrden.Listo] = [EstadoOrden.Entregado],
-        [EstadoOrden.Entregado] = [],
-        [EstadoOrden.Cancelado] = []
-    };
-
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] EstadoOrden? estado, [FromQuery] string? search)
     {
@@ -183,17 +172,14 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (orden is null)
             return NotFound(new { mensaje = "Orden no encontrada" });
 
-        if (!Transiciones.TryGetValue(orden.Estado, out var permitidos) || !permitidos.Contains(request.Estado))
-        {
-            var lista = Transiciones.TryGetValue(orden.Estado, out var p)
-                ? string.Join(", ", p.Select(e => e.ToString()))
-                : "ninguna";
+        // Se puede pasar a cualquier estado (avanzar, retroceder o reabrir);
+        // solo se rechaza repetir el estado actual.
+        if (orden.Estado == request.Estado)
+            return BadRequest(new { mensaje = "La orden ya está en ese estado" });
 
-            return BadRequest(new
-            {
-                mensaje = $"Transición no válida desde '{orden.Estado}'. Estados permitidos: {lista}"
-            });
-        }
+        // Si sale de Entregado (reapertura), deja de tener fecha de entrega
+        if (orden.Estado == EstadoOrden.Entregado)
+            orden.FechaEntrega = null;
 
         orden.Estado = request.Estado;
         orden.Diagnostico = request.Diagnostico ?? orden.Diagnostico;
