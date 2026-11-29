@@ -23,7 +23,7 @@
 // ============================================================
 
 import { useCallback, useEffect, useState } from 'react';
-import { Building, KeyRound, Server, RefreshCw } from 'lucide-react';
+import { Building, KeyRound, Server, RefreshCw, ShieldAlert } from 'lucide-react';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
 import useUsuariosApi from '@/hooks/useUsuariosApi';
@@ -160,6 +160,22 @@ export default function ConfiguracionPage() {
   function reverificar() {
     setEstadoApi('probando');
     verificarApi();
+  }
+
+  // ---------- sin acceso (no Admin) ----------
+  // El menú ya la oculta; esto cubre a quien entre por URL.
+  if (sesion && sesion.rol !== 'Admin') {
+    return (
+      <div className="mx-auto max-w-md rounded-xl border border-aviso/30 bg-aviso/10 p-6 text-center">
+        <ShieldAlert className="mx-auto size-8 text-aviso" />
+        <p className="mt-3 text-sm font-medium text-texto">
+          Esta sección es solo para Administradores.
+        </p>
+        <p className="mt-1 text-xs text-texto-2">
+          La configuración del sistema no está disponible para tu rol.
+        </p>
+      </div>
+    );
   }
 
   // ========================================================

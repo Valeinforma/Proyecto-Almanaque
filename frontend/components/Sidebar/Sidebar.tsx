@@ -90,7 +90,7 @@ const MENU: GrupoMenu[] = [
     titulo: 'Sistema',
     items: [
       { href: '/usuarios', label: 'Usuarios', icono: UserCog, parte: 7, roles: ['Admin'] },
-      { href: '/configuracion', label: 'Configuración', icono: Settings, parte: 8 },
+      { href: '/configuracion', label: 'Configuración', icono: Settings, parte: 8, roles: ['Admin'] },
     ],
   },
 ];
