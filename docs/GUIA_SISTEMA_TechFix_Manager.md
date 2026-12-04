@@ -203,7 +203,8 @@ no cambia.
 > Proyecto Firebase: `techfix-manager-4730`. El proveedor Google está
 > habilitado y la configuración vive en `firebase.json`; se reaplica con
 > `npx firebase-tools deploy --only auth`. Los dominios autorizados
-> incluyen `localhost` y `proyecto-almanaque.onrender.com`.
+> incluyen `localhost`, `sistema-reparaciones.onrender.com` y (mientras
+> siga vivo el servicio viejo) `proyecto-almanaque.onrender.com`.
 
 **Recuperar contraseña.** `POST /api/auth/recuperar` genera un token
 aleatorio de un solo uso (vence en 1 h; en la DB se guarda solo su

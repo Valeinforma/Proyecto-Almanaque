@@ -19,7 +19,12 @@ builder.Services.AddCors(options =>
                 //3001: puerto estable de desarrollo cuando el puerto3000
                 // lo ocupa otro proyecto de la máquina (Electronic Store).
                 "http://localhost:3001",
-                // Frontend publicado en Render.
+                // Frontend publicado en Render. El servicio se recreó con
+                // otro nombre (render.yaml), así que se aceptan las dos
+                // URLs: la nueva y la vieja, que sigue viva mientras no se
+                // borre el servicio anterior. Si Render le agrega un sufijo
+                // al slug nuevo, hay que corregir esta línea.
+                "https://sistema-reparaciones.onrender.com",
                 "https://proyecto-almanaque.onrender.com")
             .AllowAnyMethod()
             .AllowAnyHeader();

@@ -143,13 +143,13 @@ pnpm smoke          # smoke test de la capa de datos contra la API real
 - Local: `.env.local` sin `NEXT_PUBLIC_API_URL` → el navegador llama rutas relativas `/api/...` y el proxy de Next las reenvía a `API_URL` (por defecto `http://localhost:5137`). No hay CORS.
 - Opcional (modo directo): definir `NEXT_PUBLIC_API_URL` hace que el navegador llame al backend sin proxy; requiere CORS en el backend.
 - Producción (Render): definir `API_URL` en el servidor del frontend apuntando a la URL pública del backend, sin `/api` ni barra final.
-- **Firebase (Google)**: las claves web del proyecto `techfix-manager-4730` son públicas (viajan al navegador) y están como valor por defecto en `frontend/lib/firebase.ts` y `Backend/appsettings.json`, así que Google funciona en local y en Render sin configurar nada. Se pueden sobrescribir con `NEXT_PUBLIC_FIREBASE_*` (frontend) y `Firebase__ApiKey` (backend). En Firebase → Authentication → Settings → Dominios autorizados están `localhost` y `proyecto-almanaque.onrender.com`.
+- **Firebase (Google)**: las claves web del proyecto `techfix-manager-4730` son públicas (viajan al navegador) y están como valor por defecto en `frontend/lib/firebase.ts` y `Backend/appsettings.json`, así que Google funciona en local y en Render sin configurar nada. Se pueden sobrescribir con `NEXT_PUBLIC_FIREBASE_*` (frontend) y `Firebase__ApiKey` (backend). En Firebase → Authentication → Settings → Dominios autorizados están `localhost`, `sistema-reparaciones.onrender.com` y (mientras siga vivo el servicio viejo) `proyecto-almanaque.onrender.com`.
 - **Backend (Google)**: `Firebase:ApiKey` (la misma API key web); en producción `Firebase__ApiKey`. Las variables `Email__*` que puedan quedar en Render ya no se usan.
 - **Imágenes del catálogo**: todo servicio/repuesto **activo** tiene que tener `imagenUrl` (400 si no; regla en `Services/ImagenesCatalogo.cs`). Una imagen solo se borra del bucket cuando ningún otro servicio/repuesto usa la misma URL. La tienda cae a `public/placeholder-producto.svg` (componente `ImagenProducto`) si una URL falta o no carga.
 
 ### Gotchas
 
-- CORS del backend permite `http://localhost:5173` (Vite), `http://localhost:3000`, `http://localhost:3001` (puerto estable local) y `https://proyecto-almanaque.onrender.com`
+- CORS del backend permite `http://localhost:5173` (Vite), `http://localhost:3000`, `http://localhost:3001` (puerto estable local), `https://sistema-reparaciones.onrender.com` y `https://proyecto-almanaque.onrender.com` (el servicio viejo, mientras no se borre)
 - Sin migraciones de datos desde MySQL: los datos viejos se reemplazaron con `seed.sql`
 - El backend corre en HTTP en desarrollo; no hay HTTPS local configurado para el front
 - No hay CI/CD ni framework de tests formal; la validación es `pnpm build` + `pnpm lint` + `pnpm smoke`
@@ -174,7 +174,7 @@ pnpm smoke          # smoke test de la capa de datos contra la API real
 - **Backend (API)**: `https://techfix-backend-z431.onrender.com` — el servicio se llama `techfix-backend`, pero el hostname real lleva el sufijo `-z431` (no estaba escrito en este repo; el único registro era el `render.yaml` de `D:\Po\Reparacioones`). **No probar `techfix-backend.onrender.com`** (sin sufijo): cuelga y no es el servicio real.
   - Health check: `GET /` → `200 {"servicio":"API TechFix Manager","estado":"OK"}`
   - Desde la terminal: `Invoke-WebRequest https://techfix-backend-z431.onrender.com/ -UseBasicParsing`
-- **Frontend**: `https://proyecto-almanaque.onrender.com`
+- **Frontend**: `https://sistema-reparaciones.onrender.com` — el servicio se crea desde el `render.yaml` de la raíz (Blueprint). **Renombrar un servicio en Render no cambia su subdominio** (el slug se fija al crear el servicio y no se libera nunca), así que para cambiar de URL hay que crear un servicio nuevo. Mientras no se borre, el anterior sigue vivo en `https://proyecto-almanaque.onrender.com`.
   - `GET /api/salud` → hace ping server-side a `${API_URL}/` del backend y devuelve su estado (lo usa la pantalla de Configuración).
 - Ambos servicios están en plan gratuito: se duermen tras ~15 min sin tráfico. El primer request tarda 30–60 s y puede dar **503** (despertando) o timeout → **reintentar** antes de darlos por caídos. Un hostname inexistente en Render responde **404** al instante (sirve para distinguir "no existe" de "dormido/caído").
 

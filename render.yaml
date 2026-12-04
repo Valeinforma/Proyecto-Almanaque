@@ -1,0 +1,24 @@
+# Blueprint de Render: crea el frontend en la dirección nueva.
+# En Render: New → Blueprint → elegir este repositorio.
+# El backend (techfix-backend) ya existe y no se toca desde acá.
+#
+# Ojo: el subdominio *.onrender.com se fija al crear el servicio y NO
+# cambia si después se renombra. Para pasar de proyecto-almanaque a
+# sistema-reparaciones hay que crear un servicio nuevo con este archivo
+# y, cuando esté verificado, borrar el anterior.
+services:
+  - type: web
+    name: sistema-reparaciones
+    runtime: node
+    plan: free
+    branch: main
+    rootDir: frontend
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 24.15.0
+      # Dirección del backend, solo del lado del servidor (proxy de /api).
+      - key: API_URL
+        value: https://techfix-backend-z431.onrender.com
