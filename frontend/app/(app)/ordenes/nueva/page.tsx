@@ -281,7 +281,7 @@ export default function NuevaOrdenPage() {
 
             <TextArea
               label="Observaciones internas"
-              maxLength={2000}
+              maxLength={10000}
               valor={observaciones}
               onChange={setObservaciones}
               placeholder="Notas para el taller (opcional)…"

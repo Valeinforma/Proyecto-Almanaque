@@ -96,6 +96,7 @@ export default function ClienteForm({ inicial, onGuardar, onCancelar }: ClienteF
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
           label="Nombre *"
+          maxLength={100}
           valor={campos.nombre}
           onChange={cambiar('nombre')}
           placeholder="Juan"
@@ -103,6 +104,7 @@ export default function ClienteForm({ inicial, onGuardar, onCancelar }: ClienteF
         />
         <Input
           label="Apellido *"
+          maxLength={100}
           valor={campos.apellido}
           onChange={cambiar('apellido')}
           placeholder="Pérez"
@@ -112,6 +114,7 @@ export default function ClienteForm({ inicial, onGuardar, onCancelar }: ClienteF
 
       <Input
         label="Teléfono"
+        maxLength={30}
         valor={campos.telefono}
         onChange={cambiar('telefono')}
         placeholder="11 4444-5555"
@@ -120,6 +123,7 @@ export default function ClienteForm({ inicial, onGuardar, onCancelar }: ClienteF
 
       <Input
         label="Email"
+        maxLength={150}
         type="email"
         valor={campos.email}
         onChange={cambiar('email')}
@@ -129,6 +133,7 @@ export default function ClienteForm({ inicial, onGuardar, onCancelar }: ClienteF
 
       <Input
         label="Dirección"
+        maxLength={255}
         valor={campos.direccion}
         onChange={cambiar('direccion')}
         placeholder="Av. Siempreviva 742"

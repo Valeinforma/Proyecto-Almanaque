@@ -124,6 +124,7 @@ export default function EquipoForm({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Input
           label="Tipo"
+          maxLength={100}
           valor={campos.tipo}
           onChange={cambiar('tipo')}
           placeholder="Notebook"
@@ -131,6 +132,7 @@ export default function EquipoForm({
         />
         <Input
           label="Marca"
+          maxLength={100}
           valor={campos.marca}
           onChange={cambiar('marca')}
           placeholder="Lenovo"
@@ -138,6 +140,7 @@ export default function EquipoForm({
         />
         <Input
           label="Modelo"
+          maxLength={100}
           valor={campos.modelo}
           onChange={cambiar('modelo')}
           placeholder="IdeaPad 3"
@@ -147,6 +150,7 @@ export default function EquipoForm({
 
       <Input
         label="Número de serie"
+        maxLength={100}
         valor={campos.numeroSerie}
         onChange={cambiar('numeroSerie')}
         placeholder="PF3X9K2L"

@@ -100,6 +100,7 @@ export default function UsuarioForm({ inicial, onGuardar, onCancelar }: UsuarioF
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
           label="Nombre *"
+          maxLength={100}
           valor={nombre}
           onChange={setNombre}
           placeholder="Ana García"
@@ -108,6 +109,7 @@ export default function UsuarioForm({ inicial, onGuardar, onCancelar }: UsuarioF
         <Input
           type="email"
           label="Email *"
+          maxLength={150}
           valor={email}
           onChange={setEmail}
           placeholder="ana@techfix.com"
@@ -118,6 +120,7 @@ export default function UsuarioForm({ inicial, onGuardar, onCancelar }: UsuarioF
       <Input
         type="password"
         label={esEdicion ? 'Nueva contraseña (opcional)' : 'Contraseña *'}
+        maxLength={100}
         valor={password}
         onChange={setPassword}
         placeholder={esEdicion ? 'Dejar vacío para no cambiar' : 'Mínimo 6 caracteres'}

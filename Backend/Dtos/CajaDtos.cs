@@ -5,35 +5,38 @@ namespace Backend.Dtos;
 
 public record CajaAbrirDto
 {
-    [Range(0, 999_999_999)]
+    [Range(0d, 999999999d,
+        ErrorMessage = "El saldo inicial debe estar entre 0 y 999.999.999")]
     public decimal SaldoInicial { get; init; }
 
-    [MaxLength(500)]
+    [MaxLength(500, ErrorMessage = "Las observaciones no pueden superar los 500 caracteres")]
     public string? Observaciones { get; init; }
 }
 
 public record CajaCerrarDto
 {
     // Efectivo contado físicamente en el arqueo.
-    [Range(0, 999_999_999)]
+    [Range(0d, 999999999d,
+        ErrorMessage = "El efectivo contado debe estar entre 0 y 999.999.999")]
     public decimal MontoContado { get; init; }
 
-    [MaxLength(500)]
+    [MaxLength(500, ErrorMessage = "Las observaciones no pueden superar los 500 caracteres")]
     public string? Observaciones { get; init; }
 }
 
 public record MovimientoCajaCreateDto
 {
-    [Required]
+    [Required(ErrorMessage = "El tipo es obligatorio")]
     public TipoMovimientoCaja Tipo { get; init; }
 
     public MetodoPago MetodoPago { get; init; } = MetodoPago.Efectivo;
 
-    [Range(0.01, 999_999_999)]
+    [Range(0.01d, 999999999d,
+        ErrorMessage = "El monto debe estar entre 0,01 y 999.999.999")]
     public decimal Monto { get; init; }
 
-    [Required]
-    [MaxLength(300)]
+    [Required(ErrorMessage = "La descripción es obligatoria")]
+    [MaxLength(300, ErrorMessage = "La descripción no puede superar los 300 caracteres")]
     public string Descripcion { get; init; } = "";
 }
 

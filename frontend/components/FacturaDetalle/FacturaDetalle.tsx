@@ -281,6 +281,7 @@ function Comprobante({ id, esAdmin }: { id: number; esAdmin: boolean }) {
           </p>
           <TextArea
             label="Motivo *"
+            maxLength={500}
             valor={motivo}
             onChange={setMotivo}
             placeholder="Ej.: error en el importe, el cliente desistió…"

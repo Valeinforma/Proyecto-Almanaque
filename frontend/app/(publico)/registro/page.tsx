@@ -149,6 +149,7 @@ export default function RegistroPage() {
           <form onSubmit={alEnviar} className="flex flex-col gap-4">
             <Input
               label="Nombre y apellido"
+              maxLength={100}
               type="text"
               autoComplete="name"
               placeholder="Juana Pérez"
@@ -158,6 +159,7 @@ export default function RegistroPage() {
 
             <Input
               label="Email"
+              maxLength={150}
               type="email"
               autoComplete="email"
               placeholder="juanaperez@techfix.com"
@@ -167,6 +169,7 @@ export default function RegistroPage() {
 
             <Input
               label="Contraseña"
+              maxLength={100}
               type="password"
               autoComplete="new-password"
               placeholder="Mínimo 6 caracteres"
@@ -176,6 +179,7 @@ export default function RegistroPage() {
 
             <Input
               label="Repetir contraseña"
+              maxLength={100}
               type="password"
               autoComplete="new-password"
               placeholder="••••••••"

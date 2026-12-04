@@ -81,6 +81,9 @@ interface OrdenDetalleContextValue {
   errorConfirmacion: string | null;
 }
 
+// Mismo límite que la columna observaciones del backend.
+const MAX_OBSERVACIONES = 10000;
+
 const OrdenDetalleContext = createContext<OrdenDetalleContextValue | null>(null);
 
 export function OrdenDetalleProvider({
@@ -150,7 +153,13 @@ export function OrdenDetalleProvider({
         // prefijo del estado destino para dejar historial.
         const linea = `[${ETIQUETAS_ESTADO[cambioA!]}] ${texto}`;
         const previas = orden?.observaciones?.trim();
-        cuerpo.observaciones = previas ? `${previas}\n${linea}` : linea;
+        const total = previas ? `${previas}\n${linea}` : linea;
+        if (total.length > MAX_OBSERVACIONES) {
+          throw new Error(
+            'Las observaciones de la orden están llenas: acortalas desde «Editar» o guardá sin nota.'
+          );
+        }
+        cuerpo.observaciones = total;
       }
     }
     await cambiarEstado(cuerpo);

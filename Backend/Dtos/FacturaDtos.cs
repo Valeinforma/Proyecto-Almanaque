@@ -3,36 +3,39 @@ using Backend.Models;
 
 namespace Backend.Dtos;
 
-public record FacturaPagoInput(MetodoPago MetodoPago, decimal Monto);
+public record FacturaPagoInput(
+    MetodoPago MetodoPago,
+    [Range(0d, 999999999d, ErrorMessage = "Cada pago debe estar entre 0 y 999.999.999")] decimal Monto);
 
 public record FacturaCreateDto
 {
-    [Required]
-    [Range(1, int.MaxValue)]
+    [Required(ErrorMessage = "La orden es obligatoria")]
+    [Range(1, int.MaxValue, ErrorMessage = "Seleccioná la orden")]
     public int OrdenId { get; init; }
 
     public TipoFactura Tipo { get; init; } = TipoFactura.C;
 
-    [Range(0, 999_999_999)]
+    [Range(0d, 999999999d,
+        ErrorMessage = "El descuento debe estar entre 0 y 999.999.999")]
     public decimal Descuento { get; init; }
 
     // DNI / CUIT del cliente (opcional, el cliente no lo tiene cargado).
-    [MaxLength(30)]
+    [MaxLength(30, ErrorMessage = "El DNI / CUIT no puede superar los 30 caracteres")]
     public string? ClienteDocumento { get; init; }
 
-    [MaxLength(1000)]
+    [MaxLength(1000, ErrorMessage = "Las observaciones no pueden superar los 1.000 caracteres")]
     public string? Observaciones { get; init; }
 
     // La suma de los pagos tiene que dar el total de la factura.
-    [Required]
-    [MinLength(1)]
+    [Required(ErrorMessage = "Los pagos son obligatorios")]
+    [MinLength(1, ErrorMessage = "Cargá al menos un medio de pago")]
     public List<FacturaPagoInput> Pagos { get; init; } = [];
 }
 
 public record FacturaAnularDto
 {
-    [Required]
-    [MaxLength(500)]
+    [Required(ErrorMessage = "El motivo es obligatorio")]
+    [MaxLength(500, ErrorMessage = "El motivo no puede superar los 500 caracteres")]
     public string Motivo { get; init; } = "";
 }
 

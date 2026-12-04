@@ -49,7 +49,7 @@ public class OrdenServicio
     [Column("costo")]
     public decimal Costo { get; set; }
 
-    [MaxLength(2000)]
+    [MaxLength(10000)]
     [Column("observaciones")]
     public string? Observaciones { get; set; }
 

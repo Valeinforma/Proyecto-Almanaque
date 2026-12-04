@@ -410,6 +410,7 @@ function AbrirCaja({
         <Input
           type="number"
           label="Efectivo inicial en el cajón ($)"
+          max={999999999}
           valor={saldo}
           onChange={setSaldo}
           min={0}
@@ -420,6 +421,7 @@ function AbrirCaja({
         />
         <TextArea
           label="Observaciones"
+          maxLength={500}
           valor={obs}
           onChange={setObs}
           placeholder="Opcional…"
@@ -502,6 +504,7 @@ function MovimientoForm({
       <Input
         type="number"
         label="Monto ($) *"
+        max={999999999}
         valor={monto}
         onChange={setMonto}
         min={0}
@@ -574,6 +577,7 @@ function CerrarCajaForm({
       <Input
         type="number"
         label="Efectivo contado ($) *"
+        max={999999999}
         valor={contado}
         onChange={setContado}
         min={0}
@@ -588,6 +592,7 @@ function CerrarCajaForm({
       )}
       <TextArea
         label="Observaciones del cierre"
+        maxLength={500}
         valor={obs}
         onChange={setObs}
         placeholder={diferencia ? 'Explicá la diferencia (opcional)…' : 'Opcional…'}

@@ -108,6 +108,7 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
     <form onSubmit={alEnviar} className="flex flex-col gap-4">
       <Input
         label="Nombre *"
+        maxLength={150}
         valor={nombre}
         onChange={setNombre}
         placeholder="Batería Lenovo"
@@ -127,6 +128,7 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
         <Input
           type="number"
           label="Precio *"
+          max={99999999}
           valor={precio}
           onChange={setPrecio}
           placeholder="25000"
@@ -137,6 +139,7 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
         <Input
           type="number"
           label="Stock *"
+          max={1000000}
           valor={stock}
           onChange={setStock}
           placeholder="10"

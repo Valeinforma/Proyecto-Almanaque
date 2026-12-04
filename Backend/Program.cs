@@ -65,15 +65,8 @@ builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
     {
         options.InvalidModelStateResponseFactory = contexto =>
-        {
-            var mensaje = contexto.ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => e.ErrorMessage)
-                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
-
-            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(
-                new { mensaje = mensaje ?? "Datos inválidos" });
-        };
+            new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(
+                new { mensaje = MensajesValidacion.Primero(contexto.ModelState) });
     });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>

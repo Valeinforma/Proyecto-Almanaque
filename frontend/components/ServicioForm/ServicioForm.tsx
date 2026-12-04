@@ -118,6 +118,7 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
     <form onSubmit={alEnviar} className="flex flex-col gap-4">
       <Input
         label="Nombre *"
+        maxLength={150}
         valor={nombre}
         onChange={setNombre}
         placeholder="Cambio de pantalla"
@@ -136,6 +137,7 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
       <Input
         type="number"
         label="Precio *"
+        max={99999999}
         valor={precio}
         onChange={setPrecio}
         placeholder="15000"

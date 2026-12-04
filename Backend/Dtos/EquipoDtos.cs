@@ -4,45 +4,45 @@ namespace Backend.Dtos;
 
 public record EquipoCreateDto
 {
-    [Required]
-    [Range(1, int.MaxValue)]
+    [Required(ErrorMessage = "El cliente es obligatorio")]
+    [Range(1, int.MaxValue, ErrorMessage = "Seleccioná el cliente")]
     public int ClienteId { get; init; }
 
-    [MaxLength(100)]
+    [MaxLength(100, ErrorMessage = "El tipo no puede superar los 100 caracteres")]
     public string? Tipo { get; init; }
 
-    [MaxLength(100)]
+    [MaxLength(100, ErrorMessage = "La marca no puede superar los 100 caracteres")]
     public string? Marca { get; init; }
 
-    [MaxLength(100)]
+    [MaxLength(100, ErrorMessage = "El modelo no puede superar los 100 caracteres")]
     public string? Modelo { get; init; }
 
-    [MaxLength(100)]
+    [MaxLength(100, ErrorMessage = "El número de serie no puede superar los 100 caracteres")]
     public string? NumeroSerie { get; init; }
 
-    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres")]
+    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1.000 caracteres")]
     public string? Descripcion { get; init; }
 }
 
 public record EquipoUpdateDto
 {
-    [Required]
-    [Range(1, int.MaxValue)]
+    [Required(ErrorMessage = "El cliente es obligatorio")]
+    [Range(1, int.MaxValue, ErrorMessage = "Seleccioná el cliente")]
     public int ClienteId { get; init; }
 
-    [MaxLength(100)]
+    [MaxLength(100, ErrorMessage = "El tipo no puede superar los 100 caracteres")]
     public string? Tipo { get; init; }
 
-    [MaxLength(100)]
+    [MaxLength(100, ErrorMessage = "La marca no puede superar los 100 caracteres")]
     public string? Marca { get; init; }
 
-    [MaxLength(100)]
+    [MaxLength(100, ErrorMessage = "El modelo no puede superar los 100 caracteres")]
     public string? Modelo { get; init; }
 
-    [MaxLength(100)]
+    [MaxLength(100, ErrorMessage = "El número de serie no puede superar los 100 caracteres")]
     public string? NumeroSerie { get; init; }
 
-    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres")]
+    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1.000 caracteres")]
     public string? Descripcion { get; init; }
 }
 

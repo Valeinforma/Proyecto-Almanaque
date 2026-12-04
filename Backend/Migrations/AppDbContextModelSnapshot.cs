@@ -559,8 +559,8 @@ namespace Backend.Migrations
                         .HasColumnName("numero_orden");
 
                     b.Property<string>("Observaciones")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
                         .HasColumnName("observaciones");
 
                     b.Property<string>("ProblemaReportado")

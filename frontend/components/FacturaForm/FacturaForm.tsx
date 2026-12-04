@@ -263,6 +263,7 @@ export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaForm
 
       <TextArea
         label="Observaciones"
+        maxLength={1000}
         valor={observaciones}
         onChange={setObservaciones}
         placeholder="Se imprimen en la factura (opcional)…"

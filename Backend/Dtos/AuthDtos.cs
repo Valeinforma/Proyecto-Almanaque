@@ -4,11 +4,11 @@ namespace Backend.Dtos;
 
 public record LoginRequestDto
 {
-    [Required]
-    [EmailAddress]
+    [Required(ErrorMessage = "El email es obligatorio")]
+    [EmailAddress(ErrorMessage = "El email no es válido")]
     public string Email { get; init; } = "";
 
-    [Required]
+    [Required(ErrorMessage = "La contraseña es obligatoria")]
     public string Password { get; init; } = "";
 }
 
@@ -17,16 +17,19 @@ public record LoginRequestDto
 // Roles.Recepcion para que nadie se auto-asigne Admin/Tecnico.
 public record RegistroRequestDto
 {
-    [Required]
-    [StringLength(100, MinimumLength = 2)]
+    [Required(ErrorMessage = "El nombre es obligatorio")]
+    [StringLength(100, MinimumLength = 2,
+        ErrorMessage = "El nombre debe tener entre 2 y 100 caracteres")]
     public string Nombre { get; init; } = "";
 
-    [Required]
-    [EmailAddress]
+    [Required(ErrorMessage = "El email es obligatorio")]
+    [EmailAddress(ErrorMessage = "El email no es válido")]
+    [MaxLength(150, ErrorMessage = "El email no puede superar los 150 caracteres")]
     public string Email { get; init; } = "";
 
-    [Required]
-    [StringLength(100, MinimumLength = 6)]
+    [Required(ErrorMessage = "La contraseña es obligatoria")]
+    [StringLength(100, MinimumLength = 6,
+        ErrorMessage = "La contraseña debe tener entre 6 y 100 caracteres")]
     public string Password { get; init; } = "";
 }
 
@@ -35,7 +38,7 @@ public record RegistroRequestDto
 // verifica contra Google y NUNCA confía en un email enviado a mano.
 public record GoogleLoginRequestDto
 {
-    [Required]
+    [Required(ErrorMessage = "El token de Google es obligatorio")]
     public string IdToken { get; init; } = "";
 }
 

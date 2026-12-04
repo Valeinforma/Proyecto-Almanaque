@@ -78,7 +78,8 @@ public class AuthService(AppDbContext db)
         {
             usuario = new Usuario
             {
-                Nombre = google.Nombre,
+                // El nombre de la cuenta de Google puede superar la columna.
+                Nombre = google.Nombre.Length > 100 ? google.Nombre[..100] : google.Nombre,
                 Email = email,
                 // La columna es NOT NULL. Con un hash aleatorio el
                 // login local queda imposible hasta que un Admin le

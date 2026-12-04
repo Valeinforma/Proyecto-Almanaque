@@ -75,7 +75,7 @@ export default function ModalEditarOrden({
       />
       <TextArea
         label="Observaciones internas"
-        maxLength={2000}
+        maxLength={10000}
         valor={observaciones}
         onChange={setObservaciones}
         disabled={enviando}
