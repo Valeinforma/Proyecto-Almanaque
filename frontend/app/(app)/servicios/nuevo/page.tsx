@@ -11,18 +11,25 @@
 
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import AccesoRestringido from '@/components/AccesoRestringido/AccesoRestringido';
+import { tieneRol, useSesion } from '@/lib/auth';
 import ServicioForm from '@/components/ServicioForm/ServicioForm';
 import useServiciosApi from '@/hooks/useServiciosApi';
 import type { IServicioInput } from '@/interfaces/IServicio';
 
 export default function NuevoServicioPage() {
   const router = useRouter();
+  useSesion(); // re-render si cambia el rol
 
   const { agregarServicio } = useServiciosApi({ autoCargar: false });
 
   async function crear(datos: IServicioInput) {
     await agregarServicio(datos);
     router.push('/servicios');
+  }
+
+  if (!tieneRol('Admin', 'Tecnico')) {
+    return <AccesoRestringido mensaje="El alta de servicios es solo para Administradores y Técnicos." />;
   }
 
   return (

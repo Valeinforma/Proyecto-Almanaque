@@ -116,6 +116,7 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
 
       <TextArea
         label="Descripción"
+        maxLength={1000}
         valor={descripcion}
         onChange={setDescripcion}
         placeholder="Modelo compatible, características…"

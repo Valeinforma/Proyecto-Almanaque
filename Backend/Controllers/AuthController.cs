@@ -9,8 +9,12 @@ namespace Backend.Controllers;
 [Route("api/auth")]
 public class AuthController(
     AuthService authService,
-    FirebaseAuthService firebase) : ControllerBase
+    FirebaseAuthService firebase,
+    TokenService tokens) : ControllerBase
 {
+    private UsuarioInfoDto ConToken(UsuarioInfoDto usuario)
+        => usuario with { Token = tokens.Crear(usuario.Id) };
+
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
@@ -20,7 +24,7 @@ public class AuthController(
         if (usuario is null)
             return Unauthorized(new { mensaje = "Credenciales incorrectas" });
 
-        return Ok(usuario);
+        return Ok(ConToken(usuario));
     }
 
     // Registro público (pantalla /registro): crea un usuario con rol
@@ -35,7 +39,7 @@ public class AuthController(
         if (usuario is null)
             return Conflict(new { mensaje = "Ya existe un usuario con ese email" });
 
-        return Ok(usuario);
+        return Ok(ConToken(usuario));
     }
 
     // Login / registro con Google (Firebase).
@@ -57,7 +61,7 @@ public class AuthController(
                 StatusCodes.Status403Forbidden,
                 new { mensaje = "Tu usuario está inactivo. Contactá al administrador." });
 
-        return Ok(usuario);
+        return Ok(ConToken(usuario));
     }
 
     [HttpGet("me")]

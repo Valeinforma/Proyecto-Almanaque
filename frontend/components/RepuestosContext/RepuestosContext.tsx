@@ -42,6 +42,7 @@ interface RepuestosContextValue {
   // operaciones
   guardarEdicion: (datos: IRepuestoInput) => Promise<void>;
   confirmarEliminacion: () => Promise<void>;
+  errorEliminar: string | null;
 }
 
 const RepuestosContext = createContext<RepuestosContextValue | null>(null);
@@ -62,7 +63,14 @@ export function RepuestosProvider({ children }: { children: ReactNode }) {
 
   const [busqueda, setBusqueda] = useState('');
   const [repuestoAEditar, setRepuestoAEditar] = useState<IRepuesto | null>(null);
-  const [repuestoAEliminar, setRepuestoAEliminar] = useState<IRepuesto | null>(null);
+  const [repuestoAEliminar, setRepuestoSeleccion] = useState<IRepuesto | null>(null);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
+
+  // Abrir o cerrar la confirmación descarta el error anterior.
+  function setRepuestoAEliminar(repuesto: IRepuesto | null) {
+    setErrorEliminar(null);
+    setRepuestoSeleccion(repuesto);
+  }
 
   // Filtrado en cliente (nombre o descripción).
   const t = busqueda.trim().toLowerCase();
@@ -82,8 +90,13 @@ export function RepuestosProvider({ children }: { children: ReactNode }) {
   // ELIMINAR: el backend conserva las líneas de órdenes que ya
   // usaron este repuesto (aviso en el modal de confirmación).
   async function confirmarEliminacion() {
-    await eliminarRepuesto(repuestoAEliminar!.id);
-    setRepuestoAEliminar(null);
+    setErrorEliminar(null);
+    try {
+      await eliminarRepuesto(repuestoAEliminar!.id);
+      setRepuestoAEliminar(null);
+    } catch (err) {
+      setErrorEliminar(err instanceof Error ? err.message : 'Error al eliminar');
+    }
   }
 
   const value: RepuestosContextValue = {
@@ -103,6 +116,7 @@ export function RepuestosProvider({ children }: { children: ReactNode }) {
     setRepuestoAEliminar,
     guardarEdicion,
     confirmarEliminacion,
+    errorEliminar,
   };
 
   return (

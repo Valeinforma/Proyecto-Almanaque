@@ -189,6 +189,11 @@ public class FacturasController(AppDbContext db) : ControllerBase
         var usuarioId = UsuarioActualId();
 
         await using var transaccion = await db.Database.BeginTransactionAsync();
+        await Numeracion.BloquearAsync(db, Numeracion.Facturas);
+
+        // Releído ya con el lock: cubre el doble click / dos cajeros.
+        if (await db.Facturas.AnyAsync(f => f.OrdenId == orden.Id && f.Estado == EstadoFactura.Emitida))
+            return BadRequest(new { mensaje = $"La orden {orden.NumeroOrden} ya tiene una factura emitida" });
 
         var factura = new Factura
         {
@@ -213,15 +218,7 @@ public class FacturasController(AppDbContext db) : ControllerBase
 
         db.Facturas.Add(factura);
 
-        try
-        {
-            await db.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            // Doble click / dos cajeros a la vez: el índice filtrado lo frena.
-            return BadRequest(new { mensaje = $"La orden {orden.NumeroOrden} ya tiene una factura emitida" });
-        }
+        await db.SaveChangesAsync();
 
         foreach (var pago in pagos)
         {

@@ -122,9 +122,9 @@ export default function DashboardPage() {
       </div>
 
       {/* ---------- Dos columnas ---------- */}
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Órdenes recientes */}
-        <section className="rounded-xl border border-white/10 bg-panel p-4">
+        <section className="min-w-0 rounded-xl border border-white/10 bg-panel p-4">
           <div className="mb-1 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-texto">Órdenes recientes</h3>
             <span className="text-xs text-texto-2">{resumen.ordenesRecientes.length}</span>
@@ -144,7 +144,7 @@ export default function DashboardPage() {
         </section>
 
         {/* Equipos listos */}
-        <section className="rounded-xl border border-white/10 bg-panel p-4">
+        <section className="min-w-0 rounded-xl border border-white/10 bg-panel p-4">
           <div className="mb-1 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-texto">Equipos listos</h3>
             <span className="text-xs text-texto-2">{resumen.equiposListos.length}</span>

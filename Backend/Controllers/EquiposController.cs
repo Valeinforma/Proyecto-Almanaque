@@ -12,6 +12,12 @@ namespace Backend.Controllers;
 [Authorize(Roles = "Admin,Tecnico,Recepcion")]
 public class EquiposController(AppDbContext db) : ControllerBase
 {
+    private const string MensajeSinIdentificacion =
+        "Completá al menos uno: tipo, marca, modelo o número de serie";
+
+    private static bool SinIdentificacion(params string?[] datos)
+        => datos.All(string.IsNullOrWhiteSpace);
+
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] string? search, [FromQuery] int? clienteId)
     {
@@ -87,6 +93,9 @@ public class EquiposController(AppDbContext db) : ControllerBase
         if (!clienteExiste)
             return BadRequest(new { mensaje = "El cliente indicado no existe" });
 
+        if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, request.NumeroSerie))
+            return BadRequest(new { mensaje = MensajeSinIdentificacion });
+
         var equipo = new Equipo
         {
             ClienteId = request.ClienteId,
@@ -119,6 +128,9 @@ public class EquiposController(AppDbContext db) : ControllerBase
 
         if (!clienteExiste)
             return BadRequest(new { mensaje = "El cliente indicado no existe" });
+
+        if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, request.NumeroSerie))
+            return BadRequest(new { mensaje = MensajeSinIdentificacion });
 
         equipo.ClienteId = request.ClienteId;
         equipo.Tipo = request.Tipo;

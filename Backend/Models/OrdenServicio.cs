@@ -29,12 +29,15 @@ public class OrdenServicio
     [Column("fecha_estimada")]
     public DateTime? FechaEstimada { get; set; }
 
+    [MaxLength(1000)]
     [Column("problema_reportado")]
     public string? ProblemaReportado { get; set; }
 
+    [MaxLength(2000)]
     [Column("diagnostico")]
     public string? Diagnostico { get; set; }
 
+    [MaxLength(2000)]
     [Column("solucion")]
     public string? Solucion { get; set; }
 
@@ -46,6 +49,7 @@ public class OrdenServicio
     [Column("costo")]
     public decimal Costo { get; set; }
 
+    [MaxLength(2000)]
     [Column("observaciones")]
     public string? Observaciones { get; set; }
 

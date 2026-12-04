@@ -26,9 +26,11 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddAuthentication(HeaderAuthenticationHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>(
-        HeaderAuthenticationHandler.SchemeName, null);
+builder.Services.AddSingleton<TokenService>();
+
+builder.Services.AddAuthentication(TokenAuthenticationHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, TokenAuthenticationHandler>(
+        TokenAuthenticationHandler.SchemeName, null);
 
 builder.Services.AddAuthorization();
 
@@ -57,6 +59,21 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.Converters.Add(
             new System.Text.Json.Serialization.JsonStringEnumConverter());
+    })
+    // Los errores de validación salen con el mismo shape { mensaje }
+    // que usa el resto de la API (el front muestra ese texto).
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = contexto =>
+        {
+            var mensaje = contexto.ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
+
+            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(
+                new { mensaje = mensaje ?? "Datos inválidos" });
+        };
     });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -65,22 +82,19 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "API TechFix Manager",
         Description = "API para la gestión de clientes, equipos y órdenes de servicio. "
-            + "Envíe el header X-Usuario-Id con el id del usuario en las peticiones autenticadas.",
+            + "Obtenga el token en POST /api/auth/login y envíelo en el header Authorization: Bearer <token>.",
         Version = "v1"
     });
 
-    // Candadito "Authorize" de Swagger UI: SOLO se registra si la
-    // autenticación está activa (Auth:Habilitada=true). Con la API
-    // abierta (false) no hace falta mandar el header y el candado
-    // solo estorbaría en "Try it out".
-    if (bool.TryParse(builder.Configuration["Auth:Habilitada"], out var authHabilitada) && authHabilitada)
+    // Candadito "Authorize" de Swagger UI: se registra salvo que la
+    // autenticación esté desactivada (Auth:Habilitada=false).
+    if (TokenAuthenticationHandler.Habilitada(builder.Configuration))
     {
-        options.AddSecurityDefinition(HeaderAuthenticationHandler.SchemeName, new OpenApiSecurityScheme
+        options.AddSecurityDefinition(TokenAuthenticationHandler.SchemeName, new OpenApiSecurityScheme
         {
-            Type = SecuritySchemeType.ApiKey,
-            In = ParameterLocation.Header,
-            Name = HeaderAuthenticationHandler.UserIdHeader,
-            Description = "Id del usuario autenticado (1 = admin, 2 = técnico, 3 = recepción).",
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            Description = "Pegue el token que devuelve POST /api/auth/login.",
         });
 
         // Candado en cada operación protegida del esquema. El lambda recibe
@@ -90,7 +104,7 @@ builder.Services.AddSwaggerGen(options =>
         {
             var requisito = new OpenApiSecurityRequirement();
             requisito.Add(
-                new OpenApiSecuritySchemeReference(HeaderAuthenticationHandler.SchemeName, document),
+                new OpenApiSecuritySchemeReference(TokenAuthenticationHandler.SchemeName, document),
                 new List<string>());
             return requisito;
         });
@@ -126,6 +140,15 @@ using (var scope = app.Services.CreateScope())
         app.Logger.LogError(
             ex,
             "No se pudieron aplicar las migraciones de la base de datos.");
+    }
+
+    try
+    {
+        await CuentasIniciales.AsegurarAsync(db, app.Configuration, app.Logger);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudieron revisar las contraseñas iniciales.");
     }
 }
 

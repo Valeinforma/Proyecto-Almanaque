@@ -43,6 +43,7 @@ export default function ServiciosVista() {
     setServicioAEliminar,
     guardarEdicion,
     confirmarEliminacion,
+    errorEliminar,
   } = useServicios();
 
   if (cargando) return <Cargando />;
@@ -165,6 +166,11 @@ export default function ServiciosVista() {
               <span className="font-semibold text-texto">{servicioAEliminar.nombre}</span>?
               Las órdenes que ya lo usan conservan su línea.
             </p>
+            {errorEliminar && (
+              <p className="mt-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+                {errorEliminar}
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-3">
               <Button variante="ghost" onClick={() => setServicioAEliminar(null)}>
                 Cancelar

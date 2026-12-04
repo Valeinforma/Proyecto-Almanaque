@@ -6,11 +6,10 @@
 // Sesión del usuario (SDD §11):
 //
 //   1. Login: POST /api/auth/login con { email, password }
-//      → el backend responde { id, nombre, email, rol }
-//        (NO devuelve token: la auth es por header X-Usuario-Id)
+//      → el backend responde { id, nombre, email, rol, token }
 //   2. Guardamos ese objeto en localStorage
-//   3. lib/api.ts lo lee para mandar el header en cada pedido
-//   4. Si no hay usuario o el id es inválido → a /login
+//   3. lib/api.ts manda el token en cada pedido (Authorization)
+//   4. Si no hay sesión o el token ya no sirve → a /login
 //
 // Uso:
 //   const u = await iniciarSesion(email, password);
@@ -38,6 +37,24 @@ export async function iniciarSesion(email: string, password: string): Promise<IS
   // guardarSesion notifica a los suscriptores (useSesion).
   guardarSesion(sesion);
   return sesion;
+}
+
+// Vuelve a pedir el usuario al backend: refleja cambios de rol o
+// nombre hechos por un admin. Si fue desactivado o el token venció,
+// la API responde 401 y lib/api.ts borra la sesión.
+export async function revalidarSesion(): Promise<void> {
+  const actual = obtenerSesion();
+  if (!actual) return;
+
+  const yo = await api.get<Omit<ISesionUsuario, 'token'>>('/auth/me');
+  const vigente = obtenerSesion();
+
+  // Mientras esperábamos pudo cerrarse o cambiar la sesión.
+  if (!vigente || vigente.token !== actual.token) return;
+
+  if (yo.nombre !== vigente.nombre || yo.email !== vigente.email || yo.rol !== vigente.rol) {
+    guardarSesion({ ...vigente, nombre: yo.nombre, email: yo.email, rol: yo.rol });
+  }
 }
 
 // Cierra la sesión (borra localStorage + notifica a useSesion).
@@ -153,7 +170,11 @@ function leerSesion(): ISesionUsuario | null {
       try {
         const datos = JSON.parse(crudo) as ISesionUsuario;
         // Sanidad mínima: id + rol presentes.
-        if (typeof datos.id === 'number' && typeof datos.rol === 'string') {
+        if (
+          typeof datos.id === 'number' &&
+          typeof datos.rol === 'string' &&
+          typeof datos.token === 'string'
+        ) {
           sesionCache = datos;
         }
       } catch {

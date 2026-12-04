@@ -113,6 +113,14 @@ public class UsuariosController(AppDbContext db) : ControllerBase
         if (tieneOrdenes)
             return Conflict(new { mensaje = "No se puede eliminar: el usuario tiene órdenes de servicio" });
 
+        var tieneCaja =
+            await db.Facturas.AnyAsync(f => f.UsuarioId == id) ||
+            await db.MovimientosCaja.AnyAsync(m => m.UsuarioId == id) ||
+            await db.Cajas.AnyAsync(c => c.UsuarioAperturaId == id || c.UsuarioCierreId == id);
+
+        if (tieneCaja)
+            return Conflict(new { mensaje = "No se puede eliminar: el usuario tiene facturas o movimientos de caja (podés desactivarlo)" });
+
         db.Usuarios.Remove(usuario);
         await db.SaveChangesAsync();
 

@@ -9,9 +9,8 @@
 // fechas y stock — la única fuente de verdad es la API).
 //
 //   · Tres requests en paralelo: orden + servicios + repuestos.
-//     /repuestos puede dar 403 (rol Recepcion) → .catch entrega
-//     lista vacía y la pantalla no se rompe: el panel de
-//     repuestos simplemente no se muestra.
+//     Recepcion no tiene acceso a /repuestos: no se pide y no puede
+//     agregar ni quitar repuestos (sí ve los de la orden).
 //   · El spinner (cargando) solo aplica a la PRIMERA carga; las
 //     recargas posteriores a un guardado son silenciosas (misma
 //     UX que la página original).
@@ -23,6 +22,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { tieneRol } from '@/lib/auth';
 import type {
   IOrden,
   IOrdenEstadoInput,
@@ -47,7 +47,10 @@ export default function useOrdenDetalleApi(id: number) {
     return Promise.all([
       api.get<IOrden>(`/ordenes/${id}`),
       api.get<IServicio[]>('/servicios'),
-      api.get<IRepuesto[]>('/repuestos').catch(() => [] as IRepuesto[]),
+      // El inventario es solo de Admin y Tecnico.
+      tieneRol('Admin', 'Tecnico')
+        ? api.get<IRepuesto[]>('/repuestos')
+        : Promise.resolve<IRepuesto[]>([]),
     ])
       .then(([o, s, r]) => {
         setOrden(o);

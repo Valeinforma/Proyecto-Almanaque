@@ -37,6 +37,7 @@ interface ServiciosContextValue {
   // operaciones
   guardarEdicion: (datos: IServicioInput) => Promise<void>;
   confirmarEliminacion: () => Promise<void>;
+  errorEliminar: string | null;
 }
 
 const ServiciosContext = createContext<ServiciosContextValue | null>(null);
@@ -53,7 +54,14 @@ export function ServiciosProvider({ children }: { children: ReactNode }) {
 
   const [busqueda, setBusqueda] = useState('');
   const [servicioAEditar, setServicioAEditar] = useState<IServicio | null>(null);
-  const [servicioAEliminar, setServicioAEliminar] = useState<IServicio | null>(null);
+  const [servicioAEliminar, setServicioSeleccion] = useState<IServicio | null>(null);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
+
+  // Abrir o cerrar la confirmación descarta el error anterior.
+  function setServicioAEliminar(servicio: IServicio | null) {
+    setErrorEliminar(null);
+    setServicioSeleccion(servicio);
+  }
 
   // Filtrado en cliente (nombre o descripción).
   const t = busqueda.trim().toLowerCase();
@@ -75,8 +83,13 @@ export function ServiciosProvider({ children }: { children: ReactNode }) {
   // ELIMINAR: el backend conserva las líneas de órdenes que ya
   // usaron este servicio (aviso en el modal de confirmación).
   async function confirmarEliminacion() {
-    await eliminarServicio(servicioAEliminar!.id);
-    setServicioAEliminar(null);
+    setErrorEliminar(null);
+    try {
+      await eliminarServicio(servicioAEliminar!.id);
+      setServicioAEliminar(null);
+    } catch (err) {
+      setErrorEliminar(err instanceof Error ? err.message : 'Error al eliminar');
+    }
   }
 
   const value: ServiciosContextValue = {
@@ -95,6 +108,7 @@ export function ServiciosProvider({ children }: { children: ReactNode }) {
     setServicioAEliminar,
     guardarEdicion,
     confirmarEliminacion,
+    errorEliminar,
   };
 
   return (

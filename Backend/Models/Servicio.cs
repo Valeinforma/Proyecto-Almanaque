@@ -15,6 +15,7 @@ public class Servicio
     [Column("nombre")]
     public string Nombre { get; set; } = "";
 
+    [MaxLength(1000)]
     [Column("descripcion")]
     public string? Descripcion { get; set; }
 

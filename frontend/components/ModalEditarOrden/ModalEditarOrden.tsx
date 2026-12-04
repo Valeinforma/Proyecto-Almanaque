@@ -61,6 +61,7 @@ export default function ModalEditarOrden({
     <form onSubmit={enviar} className="flex flex-col gap-4">
       <TextArea
         label="Problema reportado"
+        maxLength={1000}
         valor={problema}
         onChange={setProblema}
         disabled={enviando}
@@ -74,6 +75,7 @@ export default function ModalEditarOrden({
       />
       <TextArea
         label="Observaciones internas"
+        maxLength={2000}
         valor={observaciones}
         onChange={setObservaciones}
         disabled={enviando}

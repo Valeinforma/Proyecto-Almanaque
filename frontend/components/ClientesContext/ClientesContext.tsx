@@ -42,6 +42,7 @@ interface ClientesContextValue {
   // operaciones
   guardarEdicion: (datos: IClienteInput) => Promise<void>;
   confirmarEliminacion: () => Promise<void>;
+  errorEliminar: string | null;
 }
 
 const ClientesContext = createContext<ClientesContextValue | null>(null);
@@ -58,7 +59,14 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
 
   const [busqueda, setBusqueda] = useState('');
   const [clienteAEditar, setClienteAEditar] = useState<ICliente | null>(null);
-  const [clienteAEliminar, setClienteAEliminar] = useState<ICliente | null>(null);
+  const [clienteAEliminar, setClienteSeleccion] = useState<ICliente | null>(null);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
+
+  // Abrir o cerrar la confirmación descarta el error anterior.
+  function setClienteAEliminar(cliente: ICliente | null) {
+    setErrorEliminar(null);
+    setClienteSeleccion(cliente);
+  }
   const [clienteEquipos, setClienteEquipos] = useState<ICliente | null>(null);
 
   // Traemos TODO el listado una vez y filtramos acá (evita un
@@ -83,8 +91,13 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
 
   // ELIMINAR: DELETE → el hook quita de la lista local.
   async function confirmarEliminacion() {
-    await eliminarCliente(clienteAEliminar!.id);
-    setClienteAEliminar(null);
+    setErrorEliminar(null);
+    try {
+      await eliminarCliente(clienteAEliminar!.id);
+      setClienteAEliminar(null);
+    } catch (err) {
+      setErrorEliminar(err instanceof Error ? err.message : 'Error al eliminar');
+    }
   }
 
   const value: ClientesContextValue = {
@@ -105,6 +118,7 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
     setClienteEquipos,
     guardarEdicion,
     confirmarEliminacion,
+    errorEliminar,
   };
 
   return <ClientesContext.Provider value={value}>{children}</ClientesContext.Provider>;

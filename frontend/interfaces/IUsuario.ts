@@ -18,10 +18,11 @@ export interface ISesionUsuario {
   nombre: string;
   email: string;
   rol: Rol;
+  token: string; // credencial firmada para Authorization: Bearer
 }
 
 // Lo que devuelve GET /api/usuarios (incluye activo).
-export interface IUsuario extends ISesionUsuario {
+export interface IUsuario extends Omit<ISesionUsuario, 'token'> {
   activo: boolean;
 }
 

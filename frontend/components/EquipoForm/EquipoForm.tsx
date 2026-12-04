@@ -77,6 +77,10 @@ export default function EquipoForm({
       setErrorLocal('Elegí el cliente dueño del equipo.');
       return;
     }
+    if (![campos.tipo, campos.marca, campos.modelo, campos.numeroSerie].some((v) => v.trim())) {
+      setErrorLocal('Completá al menos uno: tipo, marca, modelo o número de serie.');
+      return;
+    }
 
     setErrorLocal(null);
     setErrorBackend(null);
@@ -151,6 +155,7 @@ export default function EquipoForm({
 
       <Input
         label="Descripción"
+        maxLength={1000}
         valor={campos.descripcion}
         onChange={cambiar('descripcion')}
         placeholder="Detalle visual, accesorios que trae, falla inicial…"

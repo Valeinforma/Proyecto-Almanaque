@@ -29,7 +29,7 @@ async function reenviar(request: NextRequest, { params }: Contexto): Promise<Res
     `${BACKEND}/api/${ruta.map(encodeURIComponent).join('/')}${request.nextUrl.search}`
   );
 
-  // Copiamos los headers del navegador (incluye X-Usuario-Id, que es
+  // Copiamos los headers del navegador (incluye Authorization, que es
   // la autenticación del sistema) salvo los que dependen de la conexión.
   const headers = new Headers(request.headers);
   headers.delete('host');

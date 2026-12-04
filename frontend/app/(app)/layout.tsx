@@ -19,7 +19,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useSesion, obtenerSesion } from '@/lib/auth';
+import { useSesion, obtenerSesion, revalidarSesion } from '@/lib/auth';
 import Sidebar from '@/components/Sidebar/Sidebar';
 import Header from '@/components/Header/Header';
 
@@ -50,6 +50,12 @@ export default function AppLayout({ children }: Props) {
       router.replace('/login');
     }
   }, [router, sesion]);
+
+  // En cada navegación confirmamos la sesión contra la API. Un fallo
+  // de red no cierra sesión; un 401 lo resuelve lib/api.ts.
+  useEffect(() => {
+    revalidarSesion().catch(() => {});
+  }, [pathname]);
 
   // Cerramos el menú móvil cuando cambia la ruta (patrón oficial
   // "adjust state during render": mejor que un setState en un

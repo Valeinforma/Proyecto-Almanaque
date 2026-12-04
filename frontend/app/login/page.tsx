@@ -143,7 +143,7 @@ export default function LoginPage() {
               label="Email"
               type="email"
               autoComplete="email"
-              placeholder="admin@techfix.com"
+              placeholder="tu@email.com"
               valor={email}
               onChange={setEmail}
             />

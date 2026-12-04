@@ -109,6 +109,7 @@ export default function ModalCambioEstado({
       <div>
         <TextArea
           label={nota.etiqueta}
+          maxLength={2000}
           valor={texto}
           onChange={setTexto}
           placeholder={nota.placeholder}

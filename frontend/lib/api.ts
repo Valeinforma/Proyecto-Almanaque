@@ -5,7 +5,7 @@
 //
 // TODO pedido a la API pasa por acá para que en UN solo lugar:
 //   1. se agregue la base URL (variable de entorno)
-//   2. se agregue el header X-Usuario-Id (la sesión)
+//   2. se agregue el token de la sesión (Authorization: Bearer)
 //   3. se parseen errores del backend { mensaje }
 //   4. se redirija a /login si la sesión ya no sirve
 //
@@ -43,19 +43,19 @@ export class ApiError extends Error {
   }
 }
 
-// Lee el id de la sesión actual.
+// Token de la sesión actual (lo emite el backend en el login).
 // - En el navegador: lee localStorage.
 // - En el servidor (SSR/prerender): devuelve null, porque
 //   localStorage no existe allá y no hay sesión que leer.
-export function obtenerIdSesion(): number | null {
+export function obtenerTokenSesion(): string | null {
   if (typeof window === 'undefined') return null;
 
   const crudo = window.localStorage.getItem(CLAVE_SESION);
   if (!crudo) return null;
 
   try {
-    const sesion = JSON.parse(crudo) as { id?: number };
-    return typeof sesion.id === 'number' ? sesion.id : null;
+    const sesion = JSON.parse(crudo) as { token?: unknown };
+    return typeof sesion.token === 'string' ? sesion.token : null;
   } catch {
     // JSON corrupto → tratamos como "sin sesión".
     return null;
@@ -94,15 +94,15 @@ async function apiFetch<T>(
   ruta: string,
   cuerpo?: unknown
 ): Promise<T> {
-  const usuarioId = obtenerIdSesion();
+  const token = obtenerTokenSesion();
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 
   // Header de autenticación de TODO el sistema.
   // En el login todavía no hay sesión → se manda sin header
   // (ese endpoint es [AllowAnonymous]).
-  if (usuarioId !== null) {
-    headers['X-Usuario-Id'] = String(usuarioId);
+  if (token !== null) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   const respuesta = await fetch(`${API_URL}/api${ruta}`, {
@@ -133,7 +133,7 @@ async function apiFetch<T>(
         ? String((datos as { mensaje: unknown }).mensaje)
         : `Error HTTP ${respuesta.status}`;
 
-    // 401 = la sesión ya no sirve (id inexistente/inactivo).
+    // 401 = la sesión ya no sirve (token vencido o usuario inactivo).
     // Acá solo BORRAMOS la sesión y lanzamos el error; la
     // redirección a /login la hace el guard del layout (Parte 1)
     // con router.replace(), que es la forma correcta en Next.js.
@@ -162,19 +162,19 @@ export const api = {
 // POST /api/archivo/imagen?carpeta=repuestos|servicios (multipart).
 // El backend sube al bucket con la service key y devuelve { url };
 // acá solo devolvemos la URL pública. Mismas reglas que apiFetch:
-// header X-Usuario-Id, errores { mensaje } → ApiError, 401 → borrar sesión.
+// token de sesión, errores { mensaje } → ApiError, 401 → borrar sesión.
 export type CarpetaImagen = 'repuestos' | 'servicios';
 
 export async function subirImagen(carpeta: CarpetaImagen, archivo: File): Promise<string> {
-  const usuarioId = obtenerIdSesion();
+  const token = obtenerTokenSesion();
 
   const formData = new FormData();
   formData.append('archivo', archivo);
 
   // Sin Content-Type manual: el browser pone el boundary del multipart.
   const headers: Record<string, string> = {};
-  if (usuarioId !== null) {
-    headers['X-Usuario-Id'] = String(usuarioId);
+  if (token !== null) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   const respuesta = await fetch(

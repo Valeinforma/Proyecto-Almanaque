@@ -42,6 +42,7 @@ export default function EquiposVista() {
     setEquipoOrden,
     guardarEdicion,
     confirmarEliminacion,
+    errorEliminar,
   } = useEquipos();
 
   if (cargando) return <Cargando />;
@@ -182,6 +183,11 @@ export default function EquiposVista() {
               </span>{' '}
               de {equipoAEliminar.clienteNombre}? Esta acción no se puede deshacer.
             </p>
+            {errorEliminar && (
+              <p className="mt-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+                {errorEliminar}
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-3">
               <Button variante="ghost" onClick={() => setEquipoAEliminar(null)}>
                 Cancelar

@@ -39,4 +39,6 @@ public record GoogleLoginRequestDto
     public string IdToken { get; init; } = "";
 }
 
-public record UsuarioInfoDto(int Id, string Nombre, string Email, string Rol);
+// Token solo viene en login / registro / google: es la credencial que el
+// cliente manda después en "Authorization: Bearer <token>".
+public record UsuarioInfoDto(int Id, string Nombre, string Email, string Rol, string? Token = null);

@@ -30,6 +30,7 @@ public class Equipo
     [Column("numero_serie")]
     public string? NumeroSerie { get; set; }
 
+    [MaxLength(1000)]
     [Column("descripcion")]
     public string? Descripcion { get; set; }
 

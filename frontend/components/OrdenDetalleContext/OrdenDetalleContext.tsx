@@ -78,6 +78,7 @@ interface OrdenDetalleContextValue {
   agregarLinea: (tipo: TipoLinea, item: { id: number; cantidad: number }) => Promise<void>;
   confirmarQuitar: () => Promise<void>;
   confirmarEliminacion: () => Promise<void>;
+  errorConfirmacion: string | null;
 }
 
 const OrdenDetalleContext = createContext<OrdenDetalleContextValue | null>(null);
@@ -109,7 +110,14 @@ export function OrdenDetalleProvider({
   const [cambioA, setCambioA] = useState<EstadoOrden | null>(null);
   const [agregando, setAgregando] = useState<TipoLinea | null>(null);
   const [aQuitar, setAQuitar] = useState<LineaAQuitar | null>(null);
-  const [eliminando, setEliminando] = useState(false);
+  const [eliminando, setEliminandoEstado] = useState(false);
+  // Error de la confirmación abierta (quitar línea o eliminar orden).
+  const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null);
+
+  function setEliminando(valor: boolean) {
+    setErrorConfirmacion(null);
+    setEliminandoEstado(valor);
+  }
 
   // ---------- derivados ----------
   const esRecepcion = sesion?.rol === 'Recepcion';
@@ -182,18 +190,29 @@ export function OrdenDetalleProvider({
       .filter((d) => !(tipo === 'repuesto' && d.id === detalleId))
       .map((d) => ({ repuestoId: d.repuestoId, cantidad: d.cantidad }));
 
-    await reemplazarDetalles(serv, rep);
-    setAQuitar(null);
+    setErrorConfirmacion(null);
+    try {
+      await reemplazarDetalles(serv, rep);
+      setAQuitar(null);
+    } catch (err) {
+      setErrorConfirmacion(err instanceof Error ? err.message : 'No se pudo quitar la línea');
+    }
   }
 
   // ELIMINAR: baja total (repuestos restaurados) y vuelta al
   // listado.
   async function confirmarEliminacion() {
-    await eliminarOrden();
-    router.push('/ordenes');
+    setErrorConfirmacion(null);
+    try {
+      await eliminarOrden();
+      router.push('/ordenes');
+    } catch (err) {
+      setErrorConfirmacion(err instanceof Error ? err.message : 'No se pudo eliminar la orden');
+    }
   }
 
   function pedirQuitar(linea: LineaAQuitar) {
+    setErrorConfirmacion(null);
     setAQuitar(linea);
   }
 
@@ -211,6 +230,7 @@ export function OrdenDetalleProvider({
       obtener();
     },
     esRecepcion,
+    errorConfirmacion,
     permitidos,
     editando,
     abrirEdicion: () => setEditando(true),

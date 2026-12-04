@@ -11,18 +11,25 @@
 
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import AccesoRestringido from '@/components/AccesoRestringido/AccesoRestringido';
+import { tieneRol, useSesion } from '@/lib/auth';
 import RepuestoForm from '@/components/RepuestoForm/RepuestoForm';
 import useRepuestosApi from '@/hooks/useRepuestosApi';
 import type { IRepuestoInput } from '@/interfaces/IRepuesto';
 
 export default function NuevoRepuestoPage() {
   const router = useRouter();
+  useSesion(); // re-render si cambia el rol
 
   const { agregarRepuesto } = useRepuestosApi({ autoCargar: false });
 
   async function crear(datos: IRepuestoInput) {
     await agregarRepuesto(datos);
     router.push('/repuestos');
+  }
+
+  if (!tieneRol('Admin', 'Tecnico')) {
+    return <AccesoRestringido mensaje="El alta de repuestos es solo para Administradores y Técnicos." />;
   }
 
   return (

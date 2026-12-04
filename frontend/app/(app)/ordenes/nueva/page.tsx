@@ -264,6 +264,7 @@ export default function NuevaOrdenPage() {
 
             <TextArea
               label="Problema reportado"
+              maxLength={1000}
               valor={problema}
               onChange={setProblema}
               placeholder="Qué falla, cuándo empezó, cómo se reproduce…"
@@ -280,6 +281,7 @@ export default function NuevaOrdenPage() {
 
             <TextArea
               label="Observaciones internas"
+              maxLength={2000}
               valor={observaciones}
               onChange={setObservaciones}
               placeholder="Notas para el taller (opcional)…"

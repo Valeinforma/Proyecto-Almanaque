@@ -12,18 +12,25 @@
 
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import AccesoRestringido from '@/components/AccesoRestringido/AccesoRestringido';
+import { tieneRol, useSesion } from '@/lib/auth';
 import UsuarioForm from '@/components/UsuarioForm/UsuarioForm';
 import useUsuariosApi from '@/hooks/useUsuariosApi';
 import type { IUsuarioInput } from '@/interfaces/IUsuario';
 
 export default function NuevoUsuarioPage() {
   const router = useRouter();
+  useSesion(); // re-render si cambia el rol
 
   const { agregarUsuario } = useUsuariosApi({ autoCargar: false });
 
   async function crear(datos: IUsuarioInput) {
     await agregarUsuario(datos);
     router.push('/usuarios');
+  }
+
+  if (!tieneRol('Admin')) {
+    return <AccesoRestringido mensaje="La gestión de usuarios es solo para Administradores." />;
   }
 
   return (

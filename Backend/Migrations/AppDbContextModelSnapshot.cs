@@ -153,8 +153,8 @@ namespace Backend.Migrations
                         .HasColumnName("cliente_id");
 
                     b.Property<string>("Descripcion")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
                         .HasColumnName("descripcion");
 
                     b.Property<string>("Marca")
@@ -526,8 +526,8 @@ namespace Backend.Migrations
                         .HasColumnName("costo");
 
                     b.Property<string>("Diagnostico")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
                         .HasColumnName("diagnostico");
 
                     b.Property<int>("EquipoId")
@@ -559,18 +559,18 @@ namespace Backend.Migrations
                         .HasColumnName("numero_orden");
 
                     b.Property<string>("Observaciones")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
                         .HasColumnName("observaciones");
 
                     b.Property<string>("ProblemaReportado")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
                         .HasColumnName("problema_reportado");
 
                     b.Property<string>("Solucion")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
                         .HasColumnName("solucion");
 
                     b.Property<int>("UsuarioId")
@@ -603,8 +603,8 @@ namespace Backend.Migrations
                         .HasColumnName("activo");
 
                     b.Property<string>("Descripcion")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
                         .HasColumnName("descripcion");
 
                     b.Property<string>("ImagenUrl")
@@ -646,8 +646,8 @@ namespace Backend.Migrations
                         .HasColumnName("activo");
 
                     b.Property<string>("Descripcion")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
                         .HasColumnName("descripcion");
 
                     b.Property<string>("ImagenUrl")

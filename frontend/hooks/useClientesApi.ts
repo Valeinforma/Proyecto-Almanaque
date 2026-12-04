@@ -6,7 +6,7 @@
 // Patrón useClientesApi del repo de referencia, adaptado a la
 // lógica de este proyecto:
 //
-//   · el HTTP pasa por lib/api.ts → header X-Usuario-Id,
+//   · el HTTP pasa por lib/api.ts → token de sesión,
 //     ApiError con el { mensaje } del backend y borrado de
 //     sesión en 401 (el fetch crudo del repo no lo resuelve)
 //   · cargando/error → estado de la CARGA de la lista; los

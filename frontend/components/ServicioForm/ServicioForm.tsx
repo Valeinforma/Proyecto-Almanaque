@@ -126,6 +126,7 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
 
       <TextArea
         label="Descripción"
+        maxLength={1000}
         valor={descripcion}
         onChange={setDescripcion}
         placeholder="Qué incluye el servicio…"

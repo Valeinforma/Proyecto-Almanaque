@@ -30,7 +30,7 @@ de servicios y repuestos, y usuarios del sistema.
    │   Next.js (React + TypeScript)  — frontend en localhost:3000    │
    │   ┌────────────┐   ┌──────────────┐   ┌────────────────────┐    │
    │   │ Pantallas  │──▶│  lib/api.ts  │──▶│ fetch + header     │    │
-   │   │ (app/)     │   │  (cliente    │   │ X-Usuario-Id       │    │
+   │   │ (app/)     │   │  (cliente    │   │ Authorization      │    │
    │   └────────────┘   │   HTTP)      │   └─────────┬──────────┘    │
    │                    └──────────────┘             │               │
    └─────────────────────────────────────────────────┼───────────────┘
@@ -108,7 +108,7 @@ Backend/
 ├── Dtos/             7 archivos: las formas de datos que entran/salen
 │                     (request y response separados)
 ├── Services/         AuthService (login + BCrypt)
-│                     HeaderAuthenticationHandler (¿quién es este?)
+│                     TokenAuthenticationHandler  (¿quién es este?)
 ├── Data/             AppDbContext (tabla por DbSet + relaciones)
 ├── Migrations/       esquema de la base generado por EF Core
 ├── Program.cs        arranque: DI, CORS, auth, JSON, Swagger
@@ -130,7 +130,7 @@ Ejemplo real: el frontend pide `GET /api/clientes` con sesión.
 ```
 1. Navegador (lib/api.ts)
       fetch('http://localhost:5137/api/clientes', {
-        headers: { 'X-Usuario-Id': '3' }        ◀── lo agrega api.ts
+        headers: { Authorization: 'Bearer …' }  ◀── lo agrega api.ts
       })
 
 2. CORS (Program.cs → UseCors("Frontend"))
@@ -138,12 +138,12 @@ Ejemplo real: el frontend pide `GET /api/clientes` con sesión.
       (si viniera de otro origen, se rechazaría ANTES de llegar
        al controller)
 
-3. Autenticación (HeaderAuthenticationHandler)
-      Lee X-Usuario-Id = 3
+3. Autenticación (TokenAuthenticationHandler)
+      Verifica la firma del token → id = 3
         → ¿existe el usuario 3 en la DB?  NO → 401
         → ¿está activo?                    NO → 401
         → SÍ → arma un "ticket" con su ROL REAL de la DB
-          (el rol NUNCA se toma del header: solo el id)
+          (el rol NUNCA se toma del token: solo el id)
 
 4. Autorización ([Authorize(Roles = "Admin,Tecnico,Recepcion")])
       ¿El rol del ticket está en la lista?  NO → 403
@@ -164,10 +164,7 @@ Ejemplo real: el frontend pide `GET /api/clientes` con sesión.
       El frontend lo recibe como datos tipados (types/index.ts)
 ```
 
-### 3.3 Autenticación por header `X-Usuario-Id` (sin token)
-
-**Decisión histórica:** el proyecto empezó con JWT y se cambió a un
-header simple, manteniendo los roles activos.
+### 3.3 Autenticación por token firmado
 
 ```
 POST /api/auth/login   { "email", "password" }
@@ -177,19 +174,20 @@ AuthService: busca el usuario por email y compara la contraseña
         con BCrypt (hash en la DB, nunca texto plano)
         │
         ├─ mal  → 401 { "mensaje": "Credenciales incorrectas" }
-        └─ bien → 200 { id, nombre, email, rol }   ◀── SIN token
+        └─ bien → 200 { id, nombre, email, rol, token }
                           │
                           ▼
         El frontend guarda eso en localStorage
-        y lo manda como header en cada pedido:
-        X-Usuario-Id: <id>
+        y manda el token en cada pedido:
+        Authorization: Bearer <token>
 ```
 
-**Por qué el rol es seguro aunque el header no:** el handler ignora
-cualquier cosa salvo el **id**; con el id va a la DB y toma el rol real.
-Un usuario que mande un id ajeno se hace pasar por ese usuario (eso es
-lo débil de este diseño, aceptado para uso local), pero **no puede
-inventarse un rol**: si la DB dice que es Recepción, es Recepción.
+El token lleva el id del usuario y su vencimiento, firmados con
+HMAC-SHA256 (`TokenService`): no se puede cambiar el id sin romper la
+firma. En cada pedido el backend verifica la firma, busca el usuario,
+exige que esté activo y toma su **rol de la base**. En producción hay
+que definir `Auth__Secreto` para que las sesiones sobrevivan a los
+reinicios.
 
 **Login con Google (Firebase).** El botón de Google del login/registro
 abre el popup de Firebase, obtiene el **ID token** y lo manda a
@@ -415,7 +413,7 @@ frontend/
         │  llama a...
         ▼
 ② CAPA DE DATOS (lib/api.ts + lib/auth.ts)
-     agrega X-Usuario-Id, maneja errores, parsea JSON
+     agrega el token, maneja errores, parsea JSON
         │  fetch a...
         ▼
 ③ API (.NET) → PostgreSQL
@@ -434,7 +432,7 @@ se toca **un solo archivo** (`lib/api.ts`), no 20 pantallas.
                                               │
               cualquier llamada  ◀─────────────┘
               api.get('/ordenes')  lo lee y agrega
-                                   X-Usuario-Id: <id>
+                                   Authorization: Bearer <token>
 ```
 
 - **Sin sesión** → `lib/api.ts` no manda header → la API responde 401
@@ -854,8 +852,8 @@ nueva** → restaurar → login original ✓ · health raíz
 2. Elegir CLIENTE → el select de equipos se filtra en cliente
    → describir problema → responsable = sesión (o técnico si
    es Admin) → POST /api/ordenes
-3. CORS → HeaderAuthenticationHandler (¿tiene X-Usuario-Id
-   válido y activo?)
+3. CORS → TokenAuthenticationHandler (¿token válido y
+   usuario activo?)
 4. OrdenesController.Crear:
    a. valida equipo (400) y usuario responsable (400)
    b. arma la orden: estado = 'Recibido', NumeroOrden =
@@ -889,7 +887,7 @@ el costo siempre lo calcula el backend (nunca el frontend).
 
 **¿La API responde raro?**
 1. Swagger en `http://localhost:5137/swagger`: probá el endpoint a
-   mano (con y sin header `X-Usuario-Id`)
+   mano (con y sin token en "Authorize")
 2. Terminal de `dotnet run`: stack trace
 
 **Errores típicos:**
@@ -915,7 +913,7 @@ el costo siempre lo calcula el backend (nunca el frontend).
 |---|---|---|---|
 | Base de datos | MySQL (`electronicstore`) | PostgreSQL 18 (`techfix_db`) | requisito de la documentación; la BD vieja pertenece a otro proyecto |
 | Framework | .NET 8 Minimal APIs | .NET 10 Controllers | requisito documental + estructura más ordenada |
-| Autenticación | JWT (token firmado) | header `X-Usuario-Id` | decisión de simplificar manteniendo roles; sin estado en servidor |
+| Autenticación | JWT (token firmado) | token firmado propio (HMAC) | sin estado en servidor y sin dependencias extra |
 | Gestor de paquetes (frontend) | npm | pnpm | instalaciones más rápidas y estrictas |
 | Nombre de carpeta | `BackendElectronica` | `Backend` | renombrado al migrar a TechFix |
 | Frontend | no existía | Next.js 16 + React 19 + Tailwind v4 (`frontend/`) | 8 partes guiadas, 17 pantallas, patrón CRUD repetido |

@@ -38,6 +38,7 @@ export default function ClientesVista() {
     setClienteEquipos,
     guardarEdicion,
     confirmarEliminacion,
+    errorEliminar,
   } = useClientes();
 
   if (cargando) return <Cargando />;
@@ -181,6 +182,11 @@ export default function ClientesVista() {
               </span>
               ? Esta acción no se puede deshacer.
             </p>
+            {errorEliminar && (
+              <p className="mt-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+                {errorEliminar}
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-3">
               <Button
                 variante="ghost"

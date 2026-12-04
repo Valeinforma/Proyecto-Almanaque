@@ -1,6 +1,7 @@
 using Backend.Data;
 using Backend.Dtos;
 using Backend.Models;
+using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -96,6 +97,11 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (!tecnicoValido)
             return BadRequest(new { mensaje = "El responsable debe ser un técnico activo" });
 
+        // Todo o nada: si una línea falla no se guarda ni la orden ni
+        // ningún descuento de stock.
+        await using var transaccion = await db.Database.BeginTransactionAsync();
+        await Numeracion.BloquearAsync(db, Numeracion.Ordenes);
+
         var orden = new OrdenServicio
         {
             NumeroOrden = await GenerarNumeroOrden(),
@@ -108,22 +114,17 @@ public class OrdenesController(AppDbContext db) : ControllerBase
             Estado = EstadoOrden.Recibido
         };
 
-        db.OrdenesServicio.Add(orden);
-        await db.SaveChangesAsync();
-
         var error = await AplicarDetallesAsync(
             orden,
             request.DetallesServicios ?? [],
             request.DetallesRepuestos ?? []);
 
         if (error is not null)
-        {
-            db.OrdenesServicio.Remove(orden);
-            await db.SaveChangesAsync();
             return BadRequest(new { mensaje = error });
-        }
 
+        db.OrdenesServicio.Add(orden);
         await db.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
         var creada = await CargarOrden(orden.Id);
         return CreatedAtAction(nameof(Obtener), new { id = orden.Id }, Mapear(creada!, []));
@@ -149,6 +150,15 @@ public class OrdenesController(AppDbContext db) : ControllerBase
 
         if (detallesEnviados)
         {
+            // Ítems que la orden ya tenía: pueden conservarse aunque hoy
+            // estén inactivos (no se puede sumar más cantidad).
+            var serviciosPrevios = orden.DetallesServicios
+                .GroupBy(d => d.ServicioId)
+                .ToDictionary(g => g.Key, g => g.Sum(d => d.Cantidad));
+            var repuestosPrevios = orden.DetallesRepuestos
+                .GroupBy(d => d.RepuestoId)
+                .ToDictionary(g => g.Key, g => g.Sum(d => d.Cantidad));
+
             RestaurarStock(orden);
             db.OrdenDetalles.RemoveRange(orden.DetallesServicios);
             db.OrdenRepuestoDetalles.RemoveRange(orden.DetallesRepuestos);
@@ -158,7 +168,9 @@ public class OrdenesController(AppDbContext db) : ControllerBase
             var error = await AplicarDetallesAsync(
                 orden,
                 request.DetallesServicios ?? [],
-                request.DetallesRepuestos ?? []);
+                request.DetallesRepuestos ?? [],
+                serviciosPrevios,
+                repuestosPrevios);
 
             if (error is not null)
                 return BadRequest(new { mensaje = error });
@@ -192,6 +204,9 @@ public class OrdenesController(AppDbContext db) : ControllerBase
                 mensaje = $"Transición no válida desde '{orden.Estado}'. Estados permitidos: {lista}"
             });
         }
+
+        if (request.Estado == EstadoOrden.Cancelado && await TieneFacturaVigente(orden.Id))
+            return BadRequest(new { mensaje = "La orden tiene una factura emitida: anulala antes de cancelar la orden" });
 
         orden.Estado = request.Estado;
         orden.Diagnostico = request.Diagnostico ?? orden.Diagnostico;
@@ -277,7 +292,9 @@ public class OrdenesController(AppDbContext db) : ControllerBase
     private async Task<string?> AplicarDetallesAsync(
         OrdenServicio orden,
         List<DetalleServicioInput> detallesServicios,
-        List<DetalleRepuestoInput> detallesRepuestos)
+        List<DetalleRepuestoInput> detallesRepuestos,
+        Dictionary<int, int>? serviciosPrevios = null,
+        Dictionary<int, int>? repuestosPrevios = null)
     {
         decimal costo = 0;
 
@@ -285,15 +302,17 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         {
             var ids = detallesServicios.Select(d => d.ServicioId).Distinct().ToList();
             var servicios = await db.Servicios
-                .Where(s => ids.Contains(s.Id) && s.Activo)
+                .Where(s => ids.Contains(s.Id))
                 .ToDictionaryAsync(s => s.Id);
 
             foreach (var grupo in detallesServicios.GroupBy(d => d.ServicioId))
             {
-                if (!servicios.TryGetValue(grupo.Key, out var servicio))
-                    return $"El servicio {grupo.Key} no existe o está inactivo";
-
                 var cantidad = grupo.Sum(g => g.Cantidad);
+                var previa = serviciosPrevios?.GetValueOrDefault(grupo.Key) ?? 0;
+
+                if (!servicios.TryGetValue(grupo.Key, out var servicio)
+                    || (!servicio.Activo && cantidad > previa))
+                    return $"El servicio {grupo.Key} no existe o está inactivo";
 
                 if (cantidad <= 0)
                     return $"La cantidad del servicio '{servicio.Nombre}' debe ser mayor a 0";
@@ -301,9 +320,8 @@ public class OrdenesController(AppDbContext db) : ControllerBase
                 var subtotal = servicio.Precio * cantidad;
                 costo += subtotal;
 
-                db.OrdenDetalles.Add(new OrdenDetalle
+                orden.DetallesServicios.Add(new OrdenDetalle
                 {
-                    OrdenId = orden.Id,
                     ServicioId = servicio.Id,
                     Cantidad = cantidad,
                     Precio = servicio.Precio,
@@ -316,15 +334,17 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         {
             var ids = detallesRepuestos.Select(d => d.RepuestoId).Distinct().ToList();
             var repuestos = await db.Repuestos
-                .Where(r => ids.Contains(r.Id) && r.Activo)
+                .Where(r => ids.Contains(r.Id))
                 .ToDictionaryAsync(r => r.Id);
 
             foreach (var grupo in detallesRepuestos.GroupBy(d => d.RepuestoId))
             {
-                if (!repuestos.TryGetValue(grupo.Key, out var repuesto))
-                    return $"El repuesto {grupo.Key} no existe o está inactivo";
-
                 var cantidad = grupo.Sum(g => g.Cantidad);
+                var previa = repuestosPrevios?.GetValueOrDefault(grupo.Key) ?? 0;
+
+                if (!repuestos.TryGetValue(grupo.Key, out var repuesto)
+                    || (!repuesto.Activo && cantidad > previa))
+                    return $"El repuesto {grupo.Key} no existe o está inactivo";
 
                 if (cantidad <= 0)
                     return $"La cantidad del repuesto '{repuesto.Nombre}' debe ser mayor a 0";
@@ -337,9 +357,8 @@ public class OrdenesController(AppDbContext db) : ControllerBase
                 var subtotal = repuesto.Precio * cantidad;
                 costo += subtotal;
 
-                db.OrdenRepuestoDetalles.Add(new OrdenRepuestoDetalle
+                orden.DetallesRepuestos.Add(new OrdenRepuestoDetalle
                 {
-                    OrdenId = orden.Id,
                     RepuestoId = repuesto.Id,
                     Cantidad = cantidad,
                     Precio = repuesto.Precio,
@@ -347,6 +366,9 @@ public class OrdenesController(AppDbContext db) : ControllerBase
                 });
             }
         }
+
+        if (costo > Limites.ImporteMaximo)
+            return "El total de la orden supera el importe máximo permitido";
 
         orden.Costo = costo;
         return null;

@@ -47,6 +47,7 @@ interface EquiposContextValue {
   // operaciones
   guardarEdicion: (datos: IEquipoInput) => Promise<void>;
   confirmarEliminacion: () => Promise<void>;
+  errorEliminar: string | null;
 }
 
 const EquiposContext = createContext<EquiposContextValue | null>(null);
@@ -70,7 +71,14 @@ export function EquiposProvider({ children }: { children: ReactNode }) {
 
   const [busqueda, setBusqueda] = useState('');
   const [equipoAEditar, setEquipoAEditar] = useState<IEquipo | null>(null);
-  const [equipoAEliminar, setEquipoAEliminar] = useState<IEquipo | null>(null);
+  const [equipoAEliminar, setEquipoSeleccion] = useState<IEquipo | null>(null);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
+
+  // Abrir o cerrar la confirmación descarta el error anterior.
+  function setEquipoAEliminar(equipo: IEquipo | null) {
+    setErrorEliminar(null);
+    setEquipoSeleccion(equipo);
+  }
   const [equipoOrden, setEquipoOrden] = useState<IEquipo | null>(null);
 
   // Ambas listas cargando → spinner; el primer error (de
@@ -110,8 +118,13 @@ export function EquiposProvider({ children }: { children: ReactNode }) {
   }
 
   async function confirmarEliminacion() {
-    await eliminarEquipo(equipoAEliminar!.id);
-    setEquipoAEliminar(null);
+    setErrorEliminar(null);
+    try {
+      await eliminarEquipo(equipoAEliminar!.id);
+      setEquipoAEliminar(null);
+    } catch (err) {
+      setErrorEliminar(err instanceof Error ? err.message : 'Error al eliminar');
+    }
   }
 
   const value: EquiposContextValue = {
@@ -134,6 +147,7 @@ export function EquiposProvider({ children }: { children: ReactNode }) {
     setEquipoOrden,
     guardarEdicion,
     confirmarEliminacion,
+    errorEliminar,
   };
 
   return (

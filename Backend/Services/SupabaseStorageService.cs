@@ -75,6 +75,28 @@ public class SupabaseStorageService(
             throw new InvalidOperationException("La imagen no puede superar los 5 MB.");
     }
 
+    // El content-type lo declara el cliente: se confirma con la firma
+    // real de los primeros bytes del archivo.
+    private static async Task ValidarContenidoAsync(Stream contenido, string contentType)
+    {
+        var cabecera = new byte[12];
+        var leidos = await contenido.ReadAtLeastAsync(cabecera, cabecera.Length, throwOnEndOfStream: false);
+        contenido.Position = 0;
+
+        var b = cabecera.AsSpan(0, leidos);
+        var coincide = contentType.ToLowerInvariant() switch
+        {
+            "image/jpeg" => b.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]),
+            "image/png" => b.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+            "image/gif" => b.StartsWith("GIF87a"u8) || b.StartsWith("GIF89a"u8),
+            "image/webp" => b.Length == 12 && b.StartsWith("RIFF"u8) && b[8..].SequenceEqual("WEBP"u8),
+            _ => false
+        };
+
+        if (!coincide)
+            throw new InvalidOperationException("El archivo no es una imagen válida del formato indicado.");
+    }
+
     /// <summary>
     /// Sube la imagen al bucket (carpeta imagenes/) y devuelve su
     /// URL pública. Lanza InvalidOperationException con mensaje
@@ -89,6 +111,7 @@ public class SupabaseStorageService(
 
         var carpetaSegura = SanearCarpeta(carpeta);
         ValidarImagen(contentType, tamanio);
+        await ValidarContenidoAsync(contenido, contentType!);
 
         var nombre = $"{Guid.NewGuid():N}{Extensiones[contentType!]}";
         var ruta = $"imagenes/{carpetaSegura}/{nombre}";

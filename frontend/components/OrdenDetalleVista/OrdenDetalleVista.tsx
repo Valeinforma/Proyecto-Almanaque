@@ -97,6 +97,7 @@ export default function OrdenDetalleVista() {
     agregarLinea,
     confirmarQuitar,
     confirmarEliminacion,
+    errorConfirmacion,
   } = useOrdenDetalle();
 
   if (cargando) return <Cargando />;
@@ -133,7 +134,8 @@ export default function OrdenDetalleVista() {
   // Cambio de estado: un único paso "hacia adelante" en el flujo
   // y Cancelar como rama lateral (TRANSICIONES en types/estados).
   const siguiente = permitidos.find((e) => e !== 'Cancelado') ?? null;
-  const puedeCancelar = permitidos.includes('Cancelado');
+  // Con factura emitida no se cancela: primero hay que anularla.
+  const puedeCancelar = permitidos.includes('Cancelado') && !facturada;
 
   async function emitir(datos: IFacturaInput) {
     const nueva = await emitirFactura(datos);
@@ -217,7 +219,13 @@ export default function OrdenDetalleVista() {
           <p className="text-sm text-texto-2">{DESCRIPCION_ESTADO[orden.estado]}</p>
         </div>
 
-        {siguiente === null && !puedeCancelar ? (
+        {facturada && permitidos.includes('Cancelado') && (
+          <p className="mt-3 text-xs text-texto-2">
+            Para cancelar la orden, primero anulá la factura.
+          </p>
+        )}
+
+        {siguiente === null && !permitidos.includes('Cancelado') ? (
           <p
             className={`mt-3 flex items-center gap-2 text-sm ${
               orden.estado === 'Entregado' ? 'text-exito' : 'text-texto-2'
@@ -365,7 +373,7 @@ export default function OrdenDetalleVista() {
                 Servicio
               </Button>
 
-              {/* Recepcion no puede ver repuestos (403 en la API). */}
+              {/* Recepcion ve los repuestos de la orden, pero no los gestiona. */}
               {!esRecepcion && (
                 <Button
                   tamano="sm"
@@ -418,9 +426,8 @@ export default function OrdenDetalleVista() {
           </ul>
         )}
 
-        {/* Tabla de repuestos (oculta para Recepcion) */}
-        {!esRecepcion && (
-          <>
+        {/* Tabla de repuestos */}
+        <>
             <h4 className="mt-4 text-xs font-semibold uppercase tracking-wide text-texto-2">
               Repuestos
             </h4>
@@ -438,7 +445,7 @@ export default function OrdenDetalleVista() {
                       <span className="w-24 text-right text-texto">
                         {formatearPesos(d.subtotal)}
                       </span>
-                      {!facturada && (
+                      {!facturada && !esRecepcion && (
                         <button
                           type="button"
                           title="Quitar repuesto (restaura stock)"
@@ -459,8 +466,7 @@ export default function OrdenDetalleVista() {
                 ))}
               </ul>
             )}
-          </>
-        )}
+        </>
 
         {/* Total: lo calcula el backend al agregar/quitar líneas */}
         <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
@@ -556,6 +562,11 @@ export default function OrdenDetalleVista() {
               {aQuitar.tipo === 'repuesto' &&
                 'El repuesto volverá al stock y el costo se recalcula.'}
             </p>
+            {errorConfirmacion && (
+              <p className="mt-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+                {errorConfirmacion}
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-3">
               <Button variante="ghost" onClick={cerrarQuitar}>
                 Volver
@@ -598,7 +609,12 @@ export default function OrdenDetalleVista() {
             Los repuestos cargados vuelven al stock. Esta acción no se puede
             deshacer.
           </p>
-          <div className="mt-5 flex justify-end gap-3">
+          {errorConfirmacion && (
+              <p className="mt-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+                {errorConfirmacion}
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-3">
             <Button variante="ghost" onClick={() => setEliminando(false)}>
               Cancelar
             </Button>

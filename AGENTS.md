@@ -30,17 +30,17 @@ Seed de datos (PostgreSQL, re-ejecutable):
 & "D:\PostgresSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d techfix_db -f seed.sql
 ```
 
-Swagger UI disponible en `/swagger` (siempre: local y producción; sin candado "Authorize" mientras `Auth:Habilitada=false`).
+Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "Authorize" pide el token de `/api/auth/login`).
 
 ### Architecture
 
 - **Controllers** (12): `AuthController`, `ClientesController`, `EquiposController`, `OrdenesController`, `ServiciosController`, `RepuestosController`, `UsuariosController`, `DashboardController`, `CatalogoPublicoController`, `ArchivoController`, `FacturasController`, `CajaController`
 - `Models/` — 14 archivos: `Usuario`, `Cliente`, `Equipo`, `OrdenServicio`, `Servicio`, `Repuesto`, `OrdenDetalle`, `OrdenRepuestoDetalle`, `EstadoOrden` (enum), `Roles` (constantes), `Caja`, `MovimientoCaja`, `Factura` (+ `FacturaItem`, `FacturaPago`), `FacturacionEnums` (`MetodoPago`, `TipoMovimientoCaja`, `EstadoCaja`, `TipoFactura`, `EstadoFactura`, `TipoItemFactura`)
 - `Dtos/` — 9 archivos: Auth, Cliente, Equipo, Orden, Catalogo, Usuario, Dashboard, Factura, Caja
-- `Services/` — `AuthService` (login + registro + BCrypt), `FirebaseAuthService` (verificación de ID tokens de Google), `ImagenesCatalogo` (imagen obligatoria y borrado seguro de fotos), `HeaderAuthenticationHandler` (autenticación por header), `SupabaseStorageService` (subida de imágenes), `CajaCalculos` (arqueo / caja abierta, compartido por Caja y Facturas)
+- `Services/` — `AuthService` (login + registro + BCrypt), `FirebaseAuthService` (verificación de ID tokens de Google), `ImagenesCatalogo` (imagen obligatoria y borrado seguro de fotos), `TokenService` + `TokenAuthenticationHandler` (sesión por token firmado), `CuentasIniciales`, `Numeracion`, `SupabaseStorageService` (subida de imágenes), `CajaCalculos` (arqueo / caja abierta, compartido por Caja y Facturas)
 - `Data/AppDbContext.cs` — 13 DbSets, precisiones decimales y relaciones
 - `Migrations/` — esquema generado por EF Core
-- `Program.cs` — DI, CORS, esquema de autenticación HeaderAuth, Swagger, HttpClient de Supabase/Firebase
+- `Program.cs` — DI, CORS, esquema de autenticación Bearer, Swagger, HttpClient de Supabase/Firebase
 
 ### Database
 
@@ -51,13 +51,13 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; sin candado "
 - Esquema: solo vía EF Core, NO hay migraciones manuales. En local se aplican con `dotnet ef database update`; en Render el backend aplica las pendientes automáticamente al arrancar (`Program.cs`), porque no hay acceso al CLI dentro del contenedor
 - Datos: `Backend/seed.sql`, re-ejecutable (TRUNCATE + INSERT + setval de secuencias)
 
-### Auth (sin JWT)
+### Auth (token firmado)
 
-- `POST /api/auth/login` con `{ "email": "...", "password": "..." }` → devuelve `{ id, nombre, email, rol }` (NO emite token)
+- `POST /api/auth/login` con `{ "email": "...", "password": "..." }` → devuelve `{ id, nombre, email, rol, token }`
 - `POST /api/auth/registro` con `{ "nombre": "...", "email": "...", "password": "..." }` (público) → crea usuario con rol **Recepcion** (el rol nunca se acepta del cliente) y devuelve el mismo shape que el login. Email repetido → 409 `{ mensaje }`
-- Peticiones protegidas: header `X-Usuario-Id: <id>`
-- El backend valida el usuario en la DB (existe y activo) y aplica **su rol desde la DB**; el rol nunca se toma del header
-- **Bandera `Auth:Habilitada`** (en `Backend/appsettings.json`, default `false`): con `false` la API queda **abierta** — cualquier petición sin header se autentica como admin (rol Admin), así todos los endpoints (lectura y escritura) responden sin sesión; con header presente se respeta el usuario real (sigue permitiendo probar roles, ej. `X-Usuario-Id: 2` → técnico). Para reactivar la seguridad: variable de entorno `Auth__Habilitada=true` en Render (o cambiar el valor en appsettings) + redeploy; el candadito "Authorize" de Swagger vuelve automáticamente al detectar la bandera en `true`.
+- Peticiones protegidas: header `Authorization: Bearer <token>`. El token lo firma `Services/TokenService.cs` (HMAC-SHA256, vence a las `Auth:HorasSesion` horas, default 12)
+- `TokenAuthenticationHandler` valida firma y vencimiento, exige usuario existente y activo y aplica **su rol desde la DB**. Una credencial inválida se rechaza siempre
+- **Variables**: `Auth__Secreto` (clave de firma, 32+ caracteres; sin ella se genera una temporal y las sesiones se cierran en cada reinicio), `Auth__PasswordAdmin` (8+ caracteres; reemplaza al arrancar la contraseña de ejemplo del admin) y `Auth__Habilitada` (default `true`; solo con `false` explícito los pedidos sin credenciales entran como admin, para demos locales)
 - Roles: `Admin`, `Tecnico`, `Recepcion`
 - Usuarios seed: `admin@techfix.com`/`admin123` (Admin), `tecnico@techfix.com`/`tecnico123` (Tecnico), `recepcion@techfix.com`/`recepcion123` (Recepcion)
 - Contraseñas: hash BCrypt (nunca texto plano en la DB)
@@ -132,7 +132,7 @@ pnpm smoke          # smoke test de la capa de datos contra la API real
 - `app/api/[...ruta]/route.ts` — **proxy** que reenvía `/api/*` al backend usando `API_URL` (variable solo del servidor; por defecto `http://localhost:5137`)
 - `app/api/salud/route.ts` — ping al health del backend para la pantalla de Configuración
 - `components/` — UI por feature (formularios, tablas, modales, `CampoImagen`, etc.). `Autocompletar` es el select reutilizable con búsqueda (escribir → desplegar coincidencias, sin tildes/mayúsculas, navegable con teclado)
-- `lib/api.ts` — cliente HTTP central: agrega `X-Usuario-Id`, parsea `{ mensaje }` y borra la sesión ante 401
+- `lib/api.ts` — cliente HTTP central: agrega `Authorization: Bearer`, parsea `{ mensaje }` y borra la sesión ante 401. El layout protegido revalida la sesión con `/api/auth/me` en cada navegación
 - `lib/auth.ts` — login/logout y sesión en `localStorage` (`techfix_sesion`)
 - `interfaces/`, `types/`, `hooks/` — contratos y hooks compartidos
 
@@ -162,7 +162,7 @@ pnpm smoke          # smoke test de la capa de datos contra la API real
 
 - **Resend MCP**: configurado en `.opencode/opencode.json` (token en `~/.config/opencode/resend.key`). El backend ya no envía emails, así que solo queda como herramienta opcional de desarrollo.
 - Backend: `http://localhost:5137` (HTTP)
-- Swagger **siempre activo** (local y producción): `http://localhost:5137/swagger` (local) y `https://techfix-backend-z431.onrender.com/swagger` (producción). Con `Auth:Habilitada=false` (default) **no tiene candado "Authorize"** y "Try it out" funciona sin header; si se cambia a `true`, Swagger registra el scheme `HeaderAuth` y el candado pide el header `X-Usuario-Id` (ej. `1` = admin).
+- Swagger **siempre activo** (local y producción): `http://localhost:5137/swagger` (local) y `https://techfix-backend-z431.onrender.com/swagger` (producción). Para probar endpoints protegidos: hacer login y pegar el `token` en "Authorize".
 - Frontend: `http://localhost:3000`
 - PostgreSQL: `localhost:5432`, usuario `postgres`, password `postgres`, base `techfix_db`
 - Supabase Storage: bucket público `StorageFix` (imágenes del catálogo)

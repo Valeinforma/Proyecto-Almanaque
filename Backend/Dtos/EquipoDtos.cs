@@ -20,6 +20,7 @@ public record EquipoCreateDto
     [MaxLength(100)]
     public string? NumeroSerie { get; init; }
 
+    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres")]
     public string? Descripcion { get; init; }
 }
 
@@ -41,6 +42,7 @@ public record EquipoUpdateDto
     [MaxLength(100)]
     public string? NumeroSerie { get; init; }
 
+    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres")]
     public string? Descripcion { get; init; }
 }
 

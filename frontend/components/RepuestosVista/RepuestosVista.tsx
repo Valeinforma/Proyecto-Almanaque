@@ -40,6 +40,7 @@ export default function RepuestosVista() {
     setRepuestoAEliminar,
     guardarEdicion,
     confirmarEliminacion,
+    errorEliminar,
   } = useRepuestos();
 
   // ---------- sin acceso (Recepcion) ----------
@@ -183,6 +184,11 @@ export default function RepuestosVista() {
               (stock {repuestoAEliminar.stock})? Las órdenes que ya lo usan
               conservan su línea.
             </p>
+            {errorEliminar && (
+              <p className="mt-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+                {errorEliminar}
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-3">
               <Button variante="ghost" onClick={() => setRepuestoAEliminar(null)}>
                 Cancelar

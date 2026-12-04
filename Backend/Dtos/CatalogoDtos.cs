@@ -8,6 +8,7 @@ public record ServicioCreateDto
     [MaxLength(150)]
     public string Nombre { get; init; } = "";
 
+    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres")]
     public string? Descripcion { get; init; }
 
     [Range(0, 99999999)]
@@ -26,6 +27,7 @@ public record ServicioUpdateDto
     [MaxLength(150)]
     public string Nombre { get; init; } = "";
 
+    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres")]
     public string? Descripcion { get; init; }
 
     [Range(0, 99999999)]
@@ -43,6 +45,7 @@ public record RepuestoCreateDto
     [MaxLength(150)]
     public string Nombre { get; init; } = "";
 
+    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres")]
     public string? Descripcion { get; init; }
 
     [Range(0, 99999999)]
@@ -64,6 +67,7 @@ public record RepuestoUpdateDto
     [MaxLength(150)]
     public string Nombre { get; init; } = "";
 
+    [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres")]
     public string? Descripcion { get; init; }
 
     [Range(0, 99999999)]

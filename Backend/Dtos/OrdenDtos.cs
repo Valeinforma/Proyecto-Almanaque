@@ -17,12 +17,12 @@ public record OrdenCreateDto
     [Range(1, int.MaxValue)]
     public int UsuarioId { get; init; }
 
-    [MaxLength(1000)]
+    [MaxLength(1000, ErrorMessage = "El problema reportado no puede superar los 1000 caracteres")]
     public string? ProblemaReportado { get; init; }
 
     public DateTime? FechaEstimada { get; init; }
 
-    [MaxLength(2000)]
+    [MaxLength(2000, ErrorMessage = "Las observaciones no puede superar los 2000 caracteres")]
     public string? Observaciones { get; init; }
 
     public List<DetalleServicioInput>? DetallesServicios { get; init; }
@@ -32,14 +32,15 @@ public record OrdenCreateDto
 
 public record OrdenUpdateDto
 {
-    [MaxLength(1000)]
+    [MaxLength(1000, ErrorMessage = "El problema reportado no puede superar los 1000 caracteres")]
     public string? ProblemaReportado { get; init; }
 
     public DateTime? FechaEstimada { get; init; }
 
-    [MaxLength(2000)]
+    [MaxLength(2000, ErrorMessage = "Las observaciones no puede superar los 2000 caracteres")]
     public string? Observaciones { get; init; }
 
+    [Range(0, 99999999, ErrorMessage = "El costo debe estar entre 0 y 99.999.999")]
     public decimal? Costo { get; init; }
 
     public List<DetalleServicioInput>? DetallesServicios { get; init; }
@@ -52,13 +53,13 @@ public record OrdenEstadoDto
     [Required]
     public EstadoOrden Estado { get; init; }
 
-    [MaxLength(2000)]
+    [MaxLength(2000, ErrorMessage = "El diagnóstico no puede superar los 2000 caracteres")]
     public string? Diagnostico { get; init; }
 
-    [MaxLength(2000)]
+    [MaxLength(2000, ErrorMessage = "La solución no puede superar los 2000 caracteres")]
     public string? Solucion { get; init; }
 
-    [MaxLength(2000)]
+    [MaxLength(2000, ErrorMessage = "Las observaciones no puede superar los 2000 caracteres")]
     public string? Observaciones { get; init; }
 }
 
