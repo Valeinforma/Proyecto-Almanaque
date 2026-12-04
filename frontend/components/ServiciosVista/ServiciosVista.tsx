@@ -22,6 +22,7 @@ import Buscador from '@/components/Buscador/Buscador';
 import Cargando from '@/components/Cargando/Cargando';
 import ErrorCarga from '@/components/ErrorCarga/ErrorCarga';
 import ListaVacia from '@/components/ListaVacia/ListaVacia';
+import PieLista from '@/components/PieLista/PieLista';
 import { useServicios } from '@/components/ServiciosContext/ServiciosContext';
 import { tieneRol } from '@/lib/auth';
 import { formatearPesos } from '@/lib/formato';
@@ -37,6 +38,7 @@ export default function ServiciosVista() {
     busqueda,
     setBusqueda,
     serviciosVisibles,
+    lista,
     servicioAEditar,
     setServicioAEditar,
     servicioAEliminar,
@@ -81,7 +83,7 @@ export default function ServiciosVista() {
         </p>
       )}
 
-      {serviciosVisibles.length === 0 && (
+      {!lista.actualizando && serviciosVisibles.length === 0 && (
         <ListaVacia
           texto={
             busqueda
@@ -137,6 +139,8 @@ export default function ServiciosVista() {
           </div>
         ))}
       </div>
+
+      <PieLista lista={lista} />
 
       {/* Modal: editar */}
       <Modal

@@ -22,6 +22,7 @@ import Buscador from '@/components/Buscador/Buscador';
 import Cargando from '@/components/Cargando/Cargando';
 import ErrorCarga from '@/components/ErrorCarga/ErrorCarga';
 import ListaVacia from '@/components/ListaVacia/ListaVacia';
+import PieLista from '@/components/PieLista/PieLista';
 import { useRepuestos } from '@/components/RepuestosContext/RepuestosContext';
 import { formatearPesos } from '@/lib/formato';
 
@@ -34,6 +35,7 @@ export default function RepuestosVista() {
     busqueda,
     setBusqueda,
     repuestosVisibles,
+    lista,
     repuestoAEditar,
     setRepuestoAEditar,
     repuestoAEliminar,
@@ -86,7 +88,7 @@ export default function RepuestosVista() {
         </Link>
       </div>
 
-      {repuestosVisibles.length === 0 && (
+      {!lista.actualizando && repuestosVisibles.length === 0 && (
         <ListaVacia
           texto={
             busqueda
@@ -154,6 +156,8 @@ export default function RepuestosVista() {
           </div>
         ))}
       </div>
+
+      <PieLista lista={lista} />
 
       {/* Modal: editar */}
       <Modal

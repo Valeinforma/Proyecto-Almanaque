@@ -22,14 +22,15 @@
 import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import useEquiposApi from '@/hooks/useEquiposApi';
+import useListaPaginada, { type ListaPaginada } from '@/hooks/useListaPaginada';
 import useClientesApi from '@/hooks/useClientesApi';
 import type { ICliente } from '@/interfaces/ICliente';
 import type { IEquipo, IEquipoInput } from '@/interfaces/IEquipo';
 
 interface EquiposContextValue {
-  // datos (dos hooks combinados)
-  equipos: IEquipo[];
+  // datos
   clientes: ICliente[];
+  errorClientes: string | null;
   cargando: boolean;
   error: string | null;
   recargar: () => void;
@@ -37,6 +38,7 @@ interface EquiposContextValue {
   busqueda: string;
   setBusqueda: (texto: string) => void;
   equiposVisibles: IEquipo[];
+  lista: ListaPaginada<IEquipo>;
   // modales (null = cerrado)
   equipoAEditar: IEquipo | null;
   setEquipoAEditar: (equipo: IEquipo | null) => void;
@@ -53,24 +55,18 @@ interface EquiposContextValue {
 const EquiposContext = createContext<EquiposContextValue | null>(null);
 
 export function EquiposProvider({ children }: { children: ReactNode }) {
-  const {
-    equipos,
-    cargando: cargandoEquipos,
-    error: errorEquipos,
-    obtenerEquipos,
-    editarEquipo,
-    actualizarEquipoLocal,
-    eliminarEquipo,
-  } = useEquiposApi();
-  const {
-    clientes,
-    cargando: cargandoClientes,
-    error: errorClientes,
-    obtenerClientes,
-  } = useClientesApi();
+  const { editarEquipo, eliminarEquipo } = useEquiposApi({ autoCargar: false });
+  // Solo la página visible; la búsqueda la resuelve el backend.
+  const lista = useListaPaginada<IEquipo>('/equipos');
+  // La lista completa de clientes (desplegable) se pide al editar.
+  const { clientes, error: errorClientes, obtenerClientes } = useClientesApi({ autoCargar: false });
 
-  const [busqueda, setBusqueda] = useState('');
-  const [equipoAEditar, setEquipoAEditar] = useState<IEquipo | null>(null);
+  const [equipoAEditar, setEquipoEdicion] = useState<IEquipo | null>(null);
+
+  function setEquipoAEditar(equipo: IEquipo | null) {
+    if (equipo) obtenerClientes();
+    setEquipoEdicion(equipo);
+  }
   const [equipoAEliminar, setEquipoSeleccion] = useState<IEquipo | null>(null);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
 
@@ -81,40 +77,11 @@ export function EquiposProvider({ children }: { children: ReactNode }) {
   }
   const [equipoOrden, setEquipoOrden] = useState<IEquipo | null>(null);
 
-  // Ambas listas cargando → spinner; el primer error (de
-  // equipos si lo hay, si no el de clientes) es el que se ve.
-  const cargando = cargandoEquipos || cargandoClientes;
-  const error = errorEquipos ?? errorClientes;
-
-  // Filtrado en cliente: tipo, marca, modelo, serie o cliente.
-  const t = busqueda.trim().toLowerCase();
-  const equiposVisibles = t
-    ? equipos.filter(
-        (eq) =>
-          (eq.tipo ?? '').toLowerCase().includes(t) ||
-          (eq.marca ?? '').toLowerCase().includes(t) ||
-          (eq.modelo ?? '').toLowerCase().includes(t) ||
-          (eq.numeroSerie ?? '').toLowerCase().includes(t) ||
-          eq.clienteNombre.toLowerCase().includes(t)
-      )
-    : equipos;
-
-  // EDITAR: el PUT no recalcula clienteNombre en el DTO — el
-  // Context lo resuelve desde la lista de clientes en memoria
-  // y pisa la tarjeta local completa.
+  // EDITAR: al guardar se vuelve a pedir la página visible.
   async function guardarEdicion(datos: IEquipoInput) {
-    const equipo = equipoAEditar!;
-    await editarEquipo(equipo.id, datos);
-
-    const cliente = clientes.find((c) => c.id === datos.clienteId);
-    actualizarEquipoLocal({
-      ...equipo,
-      ...datos,
-      clienteNombre: cliente
-        ? `${cliente.nombre} ${cliente.apellido}`
-        : equipo.clienteNombre,
-    });
+    await editarEquipo(equipoAEditar!.id, datos);
     setEquipoAEditar(null);
+    lista.recargar();
   }
 
   async function confirmarEliminacion() {
@@ -122,23 +89,22 @@ export function EquiposProvider({ children }: { children: ReactNode }) {
     try {
       await eliminarEquipo(equipoAEliminar!.id);
       setEquipoAEliminar(null);
+      lista.recargar();
     } catch (err) {
       setErrorEliminar(err instanceof Error ? err.message : 'Error al eliminar');
     }
   }
 
   const value: EquiposContextValue = {
-    equipos,
     clientes,
-    cargando,
-    error,
-    recargar: () => {
-      obtenerEquipos();
-      obtenerClientes();
-    },
-    busqueda,
-    setBusqueda,
-    equiposVisibles,
+    errorClientes,
+    cargando: lista.cargando,
+    error: lista.datos ? null : lista.error,
+    recargar: lista.recargar,
+    busqueda: lista.busqueda,
+    setBusqueda: lista.setBusqueda,
+    equiposVisibles: lista.items,
+    lista,
     equipoAEditar,
     setEquipoAEditar,
     equipoAEliminar,

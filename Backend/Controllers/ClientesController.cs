@@ -1,6 +1,7 @@
 using Backend.Data;
 using Backend.Dtos;
 using Backend.Models;
+using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,10 @@ namespace Backend.Controllers;
 public class ClientesController(AppDbContext db) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Listar([FromQuery] string? search)
+    public async Task<IActionResult> Listar(
+        [FromQuery] string? search,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int porPagina = Paginacion.PorDefecto)
     {
         var query = db.Clientes.AsNoTracking().AsQueryable();
 
@@ -27,9 +31,10 @@ public class ClientesController(AppDbContext db) : ControllerBase
                 (c.Telefono != null && c.Telefono.Contains(termino)));
         }
 
-        var clientes = await query
+        var ordenados = query
             .OrderBy(c => c.Apellido)
             .ThenBy(c => c.Nombre)
+            .ThenBy(c => c.Id)
             .Select(c => new ClienteResponseDto(
                 c.Id,
                 c.Nombre,
@@ -38,8 +43,13 @@ public class ClientesController(AppDbContext db) : ControllerBase
                 c.Email,
                 c.Direccion,
                 c.FechaAlta,
-                c.Equipos.Count))
-            .ToListAsync();
+                c.Equipos.Count));
+
+        // Sin "pagina" se devuelve la lista completa (la usan los desplegables).
+        if (pagina.HasValue)
+            return Ok(await ordenados.PaginarAsync(pagina.Value, porPagina));
+
+        var clientes = await ordenados.ToListAsync();
 
         return Ok(clientes);
     }

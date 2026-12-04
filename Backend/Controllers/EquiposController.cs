@@ -1,6 +1,7 @@
 using Backend.Data;
 using Backend.Dtos;
 using Backend.Models;
+using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,11 @@ public class EquiposController(AppDbContext db) : ControllerBase
         => datos.All(string.IsNullOrWhiteSpace);
 
     [HttpGet]
-    public async Task<IActionResult> Listar([FromQuery] string? search, [FromQuery] int? clienteId)
+    public async Task<IActionResult> Listar(
+        [FromQuery] string? search,
+        [FromQuery] int? clienteId,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int porPagina = Paginacion.PorDefecto)
     {
         var query = db.Equipos.AsNoTracking().AsQueryable();
 
@@ -33,10 +38,11 @@ public class EquiposController(AppDbContext db) : ControllerBase
                 (e.Tipo != null && e.Tipo.ToLower().Contains(termino)) ||
                 (e.Marca != null && e.Marca.ToLower().Contains(termino)) ||
                 (e.Modelo != null && e.Modelo.ToLower().Contains(termino)) ||
-                (e.NumeroSerie != null && e.NumeroSerie.ToLower().Contains(termino)));
+                (e.NumeroSerie != null && e.NumeroSerie.ToLower().Contains(termino)) ||
+                (e.Cliente.Nombre + " " + e.Cliente.Apellido).ToLower().Contains(termino));
         }
 
-        var equipos = await query
+        var ordenados = query
             .OrderByDescending(e => e.Id)
             .Select(e => new EquipoResponseDto(
                 e.Id,
@@ -51,8 +57,13 @@ public class EquiposController(AppDbContext db) : ControllerBase
                     .Where(o => o.EquipoId == e.Id)
                     .OrderByDescending(o => o.Id)
                     .Select(o => o.Estado.ToString())
-                    .FirstOrDefault()))
-            .ToListAsync();
+                    .FirstOrDefault()));
+
+        // Sin "pagina" se devuelve la lista completa (la usan los desplegables).
+        if (pagina.HasValue)
+            return Ok(await ordenados.PaginarAsync(pagina.Value, porPagina));
+
+        var equipos = await ordenados.ToListAsync();
 
         return Ok(equipos);
     }

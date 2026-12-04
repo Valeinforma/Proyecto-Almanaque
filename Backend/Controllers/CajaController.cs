@@ -17,27 +17,31 @@ namespace Backend.Controllers;
 [Authorize(Roles = "Admin,Recepcion")]
 public class CajaController(AppDbContext db) : ControllerBase
 {
-    // Caja abierta con sus movimientos. 204 si no hay ninguna abierta.
+    // Resumen de la caja abierta. 204 si no hay ninguna abierta.
     [HttpGet("actual")]
     public async Task<IActionResult> Actual()
     {
-        var caja = await ConsultaCompleta()
+        var caja = await ConUsuarios()
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Estado == EstadoCaja.Abierta);
 
-        return caja is null ? NoContent() : Ok(CajaCalculos.Detalle(caja));
+        return caja is null ? NoContent() : Ok(await DetalleAsync(caja));
     }
 
-    // Historial de cajas (más reciente primero), con filtro opcional de fechas.
+    // Historial de cajas (más reciente primero), paginado y con filtros
+    // opcionales de estado y fechas.
     [HttpGet]
-    public async Task<IActionResult> Listar([FromQuery] DateTime? desde, [FromQuery] DateTime? hasta)
+    public async Task<IActionResult> Listar(
+        [FromQuery] DateTime? desde,
+        [FromQuery] DateTime? hasta,
+        [FromQuery] EstadoCaja? estado,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int porPagina = Paginacion.PorDefecto)
     {
-        var query = db.Cajas
-            .AsNoTracking()
-            .Include(c => c.UsuarioApertura)
-            .Include(c => c.UsuarioCierre)
-            .Include(c => c.Movimientos)
-            .AsQueryable();
+        var query = ConUsuarios().AsNoTracking();
+
+        if (estado.HasValue)
+            query = query.Where(c => c.Estado == estado.Value);
 
         if (desde.HasValue)
         {
@@ -51,24 +55,61 @@ public class CajaController(AppDbContext db) : ControllerBase
             query = query.Where(c => c.FechaApertura < h);
         }
 
+        var total = await query.CountAsync();
+        var p = Paginacion.Calcular(total, pagina, porPagina);
+
         var cajas = await query
             .OrderByDescending(c => c.Id)
-            .Take(200)
+            .Skip(p.Saltar)
+            .Take(p.PorPagina)
             .ToListAsync();
 
-        return Ok(cajas.Select(CajaCalculos.Resumen));
+        var totales = await CajaCalculos.TotalesAsync(db, cajas.Select(c => c.Id).ToArray());
+        var items = cajas.Select(c => CajaCalculos.Resumen(c, totales)).ToList();
+
+        return Ok(new PaginaDto<CajaResumenDto>(items, total, p.Pagina, p.PorPagina, p.TotalPaginas));
     }
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Obtener(int id)
     {
-        var caja = await ConsultaCompleta()
+        var caja = await ConUsuarios()
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == id);
 
         return caja is null
             ? NotFound(new { mensaje = "Caja no encontrada" })
-            : Ok(CajaCalculos.Detalle(caja));
+            : Ok(await DetalleAsync(caja));
+    }
+
+    // Movimientos de una caja, del más reciente al más viejo, de a páginas.
+    [HttpGet("{id:int}/movimientos")]
+    public async Task<IActionResult> Movimientos(
+        int id,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int porPagina = Paginacion.PorDefecto)
+    {
+        if (!await db.Cajas.AnyAsync(c => c.Id == id))
+            return NotFound(new { mensaje = "Caja no encontrada" });
+
+        var query = db.MovimientosCaja.AsNoTracking().Where(m => m.CajaId == id);
+
+        var total = await query.CountAsync();
+        var p = Paginacion.Calcular(total, pagina, porPagina);
+
+        var movimientos = await query
+            .Include(m => m.Usuario)
+            .Include(m => m.Factura)
+            .OrderByDescending(m => m.Fecha)
+            .ThenByDescending(m => m.Id)
+            .Skip(p.Saltar)
+            .Take(p.PorPagina)
+            .ToListAsync();
+
+        var items = movimientos.Select(CajaCalculos.Movimiento).ToList();
+
+        return Ok(new PaginaDto<MovimientoCajaResponseDto>(
+            items, total, p.Pagina, p.PorPagina, p.TotalPaginas));
     }
 
     [HttpPost("abrir")]
@@ -104,13 +145,13 @@ public class CajaController(AppDbContext db) : ControllerBase
     [HttpPost("cerrar")]
     public async Task<IActionResult> Cerrar([FromBody] CajaCerrarDto request)
     {
-        var caja = await ConsultaCompleta()
-            .FirstOrDefaultAsync(c => c.Estado == EstadoCaja.Abierta);
+        var caja = await CajaCalculos.ObtenerAbiertaAsync(db);
 
         if (caja is null)
             return BadRequest(new { mensaje = "No hay ninguna caja abierta" });
 
-        caja.EfectivoEsperado = CajaCalculos.EfectivoEsperado(caja);
+        var totales = await CajaCalculos.TotalesAsync(db, caja.Id);
+        caja.EfectivoEsperado = CajaCalculos.EfectivoEsperado(caja, totales);
         caja.MontoContado = request.MontoContado;
         caja.Estado = EstadoCaja.Cerrada;
         caja.FechaCierre = DateTime.UtcNow;
@@ -119,16 +160,15 @@ public class CajaController(AppDbContext db) : ControllerBase
 
         await db.SaveChangesAsync();
 
-        var cerrada = await ConsultaCompleta().AsNoTracking().FirstAsync(c => c.Id == caja.Id);
-        return Ok(CajaCalculos.Detalle(cerrada));
+        var cerrada = await ConUsuarios().AsNoTracking().FirstAsync(c => c.Id == caja.Id);
+        return Ok(await DetalleAsync(cerrada));
     }
 
     // Ingreso o egreso manual (ej. compra de insumos, retiro, fondo de cambio).
     [HttpPost("movimientos")]
     public async Task<IActionResult> RegistrarMovimiento([FromBody] MovimientoCajaCreateDto request)
     {
-        var caja = await ConsultaCompleta()
-            .FirstOrDefaultAsync(c => c.Estado == EstadoCaja.Abierta);
+        var caja = await CajaCalculos.ObtenerAbiertaAsync(db);
 
         if (caja is null)
             return BadRequest(new { mensaje = "Abrí la caja antes de registrar movimientos" });
@@ -139,7 +179,8 @@ public class CajaController(AppDbContext db) : ControllerBase
 
         if (request.Tipo == TipoMovimientoCaja.Egreso
             && request.MetodoPago == MetodoPago.Efectivo
-            && request.Monto > CajaCalculos.EfectivoEsperado(caja))
+            && request.Monto > CajaCalculos.EfectivoEsperado(
+                caja, await CajaCalculos.TotalesAsync(db, caja.Id)))
         {
             return BadRequest(new { mensaje = "No hay suficiente efectivo en caja para ese egreso" });
         }
@@ -160,12 +201,13 @@ public class CajaController(AppDbContext db) : ControllerBase
         return await Actual();
     }
 
-    private IQueryable<Caja> ConsultaCompleta()
+    private IQueryable<Caja> ConUsuarios()
         => db.Cajas
             .Include(c => c.UsuarioApertura)
-            .Include(c => c.UsuarioCierre)
-            .Include(c => c.Movimientos).ThenInclude(m => m.Usuario)
-            .Include(c => c.Movimientos).ThenInclude(m => m.Factura);
+            .Include(c => c.UsuarioCierre);
+
+    private async Task<CajaDetalleDto> DetalleAsync(Caja caja)
+        => CajaCalculos.Detalle(caja, await CajaCalculos.TotalesAsync(db, caja.Id));
 
     private int UsuarioActualId()
         => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 1;

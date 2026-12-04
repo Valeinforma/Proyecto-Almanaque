@@ -264,15 +264,13 @@ public class FacturasController(AppDbContext db) : ControllerBase
         if (motivo.Length == 0)
             return BadRequest(new { mensaje = "Indicá el motivo de la anulación" });
 
-        var caja = await db.Cajas
-            .Include(c => c.Movimientos)
-            .FirstOrDefaultAsync(c => c.Estado == EstadoCaja.Abierta);
+        var caja = await CajaCalculos.ObtenerAbiertaAsync(db);
 
         if (caja is null)
             return BadRequest(new { mensaje = "Abrí la caja para registrar la devolución de la anulación" });
 
         var efectivo = factura.Pagos.Where(p => p.MetodoPago == MetodoPago.Efectivo).Sum(p => p.Monto);
-        if (efectivo > CajaCalculos.EfectivoEsperado(caja))
+        if (efectivo > CajaCalculos.EfectivoEsperado(caja, await CajaCalculos.TotalesAsync(db, caja.Id)))
             return BadRequest(new { mensaje = "No hay suficiente efectivo en caja para devolver el cobro" });
 
         var usuarioId = UsuarioActualId();

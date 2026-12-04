@@ -20,6 +20,7 @@ import Buscador from '@/components/Buscador/Buscador';
 import Cargando from '@/components/Cargando/Cargando';
 import ErrorCarga from '@/components/ErrorCarga/ErrorCarga';
 import ListaVacia from '@/components/ListaVacia/ListaVacia';
+import PieLista from '@/components/PieLista/PieLista';
 import { useClientes } from '@/components/ClientesContext/ClientesContext';
 
 export default function ClientesVista() {
@@ -30,6 +31,7 @@ export default function ClientesVista() {
     busqueda,
     setBusqueda,
     clientesVisibles,
+    lista,
     clienteAEditar,
     setClienteAEditar,
     clienteAEliminar,
@@ -73,7 +75,7 @@ export default function ClientesVista() {
       </div>
 
       {/* ---------- Estado vacío ---------- */}
-      {clientesVisibles.length === 0 && (
+      {!lista.actualizando && clientesVisibles.length === 0 && (
         <ListaVacia
           texto={
             busqueda
@@ -151,6 +153,8 @@ export default function ClientesVista() {
           </div>
         ))}
       </div>
+
+      <PieLista lista={lista} />
 
       {/* ---------- Modal: editar ---------- */}
       <Modal

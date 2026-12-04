@@ -73,13 +73,15 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 | Equipos | GET/POST/PUT/DELETE `/api/equipos` | Admin, Tecnico, Recepcion |
 | Órdenes | GET/POST/PUT/DELETE `/api/ordenes`, PUT `/api/ordenes/{id}/estado`, GET `/api/ordenes/tecnicos` (técnicos activos asignables) | Admin, Tecnico, Recepcion |
 | Facturas | GET `/api/facturas` (filtros `estado`, `search`, `desde`, `hasta`), GET `/api/facturas/{id}`, GET `/api/facturas/pendientes` (órdenes presupuestadas sin factura), POST `/api/facturas`, POST `/api/facturas/{id}/anular` (solo Admin) | Admin, Recepcion |
-| Caja | GET `/api/caja/actual` (204 si no hay abierta), GET `/api/caja` (historial), GET `/api/caja/{id}`, POST `/api/caja/abrir`, POST `/api/caja/cerrar` (arqueo), POST `/api/caja/movimientos` (ingreso/egreso manual) | Admin, Recepcion |
-| Servicios | GET `/api/servicios` (todos), POST/PUT/DELETE | escritura: Admin, Tecnico |
+| Caja | GET `/api/caja/actual` (204 si no hay abierta), GET `/api/caja` (historial paginado: `estado`, `desde`, `hasta`, `pagina`, `porPagina`), GET `/api/caja/{id}` (resumen), GET `/api/caja/{id}/movimientos` (paginado, de a 8), POST `/api/caja/abrir`, POST `/api/caja/cerrar` (arqueo), POST `/api/caja/movimientos` (ingreso/egreso manual) | Admin, Recepcion |
+| Servicios | GET `/api/servicios` (todos; con `pagina` devuelve una página), POST/PUT/DELETE | escritura: Admin, Tecnico |
 | Repuestos | GET/POST/PUT/DELETE `/api/repuestos` | Admin, Tecnico |
 | Usuarios | GET/POST/PUT/DELETE `/api/usuarios` | Admin |
 | Dashboard | GET `/api/dashboard/resumen` | cualquiera autenticado |
 | Catálogo público | GET `/api/publico/catalogo` | **público** (sin sesión): servicios activos + repuestos activos con stock, mínimos campos (vitrina de la landing `/`), incluye `imagenUrl` |
 | Archivos (imágenes) | POST `/api/archivo/imagen?carpeta=repuestos\|servicios` (multipart, campo `archivo`, JPG/PNG/WEBP/GIF ≤5MB) → `{ url }` | carpeta `repuestos`: Admin, Tecnico · carpeta `servicios`: solo Admin. Sube a Supabase Storage (bucket `StorageFix` público, carpeta `imagenes/`) desde el backend con la service key; el front solo recibe la URL pública. `repuestos`/`servicios` guardan la URL en `imagen_url` |
+
+**Paginación**: los GET de `clientes`, `equipos`, `servicios` y `repuestos` aceptan `search`, `pagina` y `porPagina` (8 por defecto) y devuelven `{ items, total, pagina, porPagina, totalPaginas }`; sin `pagina` devuelven la lista completa (la usan los desplegables). En el front las pestañas usan `hooks/useListaPaginada` + `components/PieLista`.
 
 ### Estados de orden
 

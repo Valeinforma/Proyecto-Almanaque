@@ -19,6 +19,7 @@
 import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import useRepuestosApi from '@/hooks/useRepuestosApi';
+import useListaPaginada, { type ListaPaginada } from '@/hooks/useListaPaginada';
 import { tieneRol } from '@/lib/auth';
 import type { IRepuesto, IRepuestoInput } from '@/interfaces/IRepuesto';
 
@@ -26,7 +27,6 @@ interface RepuestosContextValue {
   /** false → rol sin acceso (Recepcion): no hay request ni lista. */
   acceso: boolean;
   // datos (del hook)
-  repuestos: IRepuesto[];
   cargando: boolean;
   error: string | null;
   recargar: () => void;
@@ -34,6 +34,7 @@ interface RepuestosContextValue {
   busqueda: string;
   setBusqueda: (texto: string) => void;
   repuestosVisibles: IRepuesto[];
+  lista: ListaPaginada<IRepuesto>;
   // modales (null = cerrado)
   repuestoAEditar: IRepuesto | null;
   setRepuestoAEditar: (repuesto: IRepuesto | null) => void;
@@ -52,16 +53,10 @@ export function RepuestosProvider({ children }: { children: ReactNode }) {
   // rechazaría con 403 — esto ahorra el request y da mejor UX).
   const acceso = tieneRol('Admin', 'Tecnico');
 
-  const {
-    repuestos,
-    cargando,
-    error,
-    obtenerRepuestos,
-    editarRepuesto,
-    eliminarRepuesto,
-  } = useRepuestosApi({ autoCargar: acceso });
+  const { editarRepuesto, eliminarRepuesto } = useRepuestosApi({ autoCargar: false });
+  // Solo la página visible; la búsqueda la resuelve el backend.
+  const lista = useListaPaginada<IRepuesto>('/repuestos', { activo: acceso });
 
-  const [busqueda, setBusqueda] = useState('');
   const [repuestoAEditar, setRepuestoAEditar] = useState<IRepuesto | null>(null);
   const [repuestoAEliminar, setRepuestoSeleccion] = useState<IRepuesto | null>(null);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
@@ -72,19 +67,10 @@ export function RepuestosProvider({ children }: { children: ReactNode }) {
     setRepuestoSeleccion(repuesto);
   }
 
-  // Filtrado en cliente (nombre o descripción).
-  const t = busqueda.trim().toLowerCase();
-  const repuestosVisibles = t
-    ? repuestos.filter(
-        (r) =>
-          r.nombre.toLowerCase().includes(t) ||
-          (r.descripcion ?? '').toLowerCase().includes(t)
-      )
-    : repuestos;
-
   async function guardarEdicion(datos: IRepuestoInput) {
     await editarRepuesto(repuestoAEditar!.id, datos);
     setRepuestoAEditar(null);
+    lista.recargar();
   }
 
   // ELIMINAR: el backend conserva las líneas de órdenes que ya
@@ -94,6 +80,7 @@ export function RepuestosProvider({ children }: { children: ReactNode }) {
     try {
       await eliminarRepuesto(repuestoAEliminar!.id);
       setRepuestoAEliminar(null);
+      lista.recargar();
     } catch (err) {
       setErrorEliminar(err instanceof Error ? err.message : 'Error al eliminar');
     }
@@ -101,15 +88,13 @@ export function RepuestosProvider({ children }: { children: ReactNode }) {
 
   const value: RepuestosContextValue = {
     acceso,
-    repuestos,
-    cargando,
-    error,
-    recargar: () => {
-      obtenerRepuestos();
-    },
-    busqueda,
-    setBusqueda,
-    repuestosVisibles,
+    cargando: lista.cargando,
+    error: lista.datos ? null : lista.error,
+    recargar: lista.recargar,
+    busqueda: lista.busqueda,
+    setBusqueda: lista.setBusqueda,
+    repuestosVisibles: lista.items,
+    lista,
     repuestoAEditar,
     setRepuestoAEditar,
     repuestoAEliminar,

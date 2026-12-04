@@ -72,5 +72,5 @@ public record CajaDetalleDto(
     CajaResumenDto Resumen,
     string? Observaciones,
     string? ObservacionesCierre,
-    List<TotalMetodoPagoDto> TotalesPorMetodo,
-    List<MovimientoCajaResponseDto> Movimientos);
+    List<TotalMetodoPagoDto> TotalesPorMetodo);
+

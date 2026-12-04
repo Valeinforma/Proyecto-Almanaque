@@ -17,11 +17,11 @@
 import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import useServiciosApi from '@/hooks/useServiciosApi';
+import useListaPaginada, { type ListaPaginada } from '@/hooks/useListaPaginada';
 import type { IServicio, IServicioInput } from '@/interfaces/IServicio';
 
 interface ServiciosContextValue {
   // datos (del hook)
-  servicios: IServicio[];
   cargando: boolean;
   error: string | null;
   recargar: () => void;
@@ -29,6 +29,7 @@ interface ServiciosContextValue {
   busqueda: string;
   setBusqueda: (texto: string) => void;
   serviciosVisibles: IServicio[];
+  lista: ListaPaginada<IServicio>;
   // modales (null = cerrado)
   servicioAEditar: IServicio | null;
   setServicioAEditar: (servicio: IServicio | null) => void;
@@ -43,16 +44,10 @@ interface ServiciosContextValue {
 const ServiciosContext = createContext<ServiciosContextValue | null>(null);
 
 export function ServiciosProvider({ children }: { children: ReactNode }) {
-  const {
-    servicios,
-    cargando,
-    error,
-    obtenerServicios,
-    editarServicio,
-    eliminarServicio,
-  } = useServiciosApi();
+  const { editarServicio, eliminarServicio } = useServiciosApi({ autoCargar: false });
+  // Solo la página visible; la búsqueda la resuelve el backend.
+  const lista = useListaPaginada<IServicio>('/servicios');
 
-  const [busqueda, setBusqueda] = useState('');
   const [servicioAEditar, setServicioAEditar] = useState<IServicio | null>(null);
   const [servicioAEliminar, setServicioSeleccion] = useState<IServicio | null>(null);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
@@ -63,21 +58,12 @@ export function ServiciosProvider({ children }: { children: ReactNode }) {
     setServicioSeleccion(servicio);
   }
 
-  // Filtrado en cliente (nombre o descripción).
-  const t = busqueda.trim().toLowerCase();
-  const serviciosVisibles = t
-    ? servicios.filter(
-        (s) =>
-          s.nombre.toLowerCase().includes(t) ||
-          (s.descripcion ?? '').toLowerCase().includes(t)
-      )
-    : servicios;
-
   // EDITAR: si el PUT falla, el form muestra el error y el
   // modal queda abierto.
   async function guardarEdicion(datos: IServicioInput) {
     await editarServicio(servicioAEditar!.id, datos);
     setServicioAEditar(null);
+    lista.recargar();
   }
 
   // ELIMINAR: el backend conserva las líneas de órdenes que ya
@@ -87,21 +73,20 @@ export function ServiciosProvider({ children }: { children: ReactNode }) {
     try {
       await eliminarServicio(servicioAEliminar!.id);
       setServicioAEliminar(null);
+      lista.recargar();
     } catch (err) {
       setErrorEliminar(err instanceof Error ? err.message : 'Error al eliminar');
     }
   }
 
   const value: ServiciosContextValue = {
-    servicios,
-    cargando,
-    error,
-    recargar: () => {
-      obtenerServicios();
-    },
-    busqueda,
-    setBusqueda,
-    serviciosVisibles,
+    cargando: lista.cargando,
+    error: lista.datos ? null : lista.error,
+    recargar: lista.recargar,
+    busqueda: lista.busqueda,
+    setBusqueda: lista.setBusqueda,
+    serviciosVisibles: lista.items,
+    lista,
     servicioAEditar,
     setServicioAEditar,
     servicioAEliminar,

@@ -14,7 +14,11 @@ namespace Backend.Controllers;
 public class RepuestosController(AppDbContext db, SupabaseStorageService storage) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Listar([FromQuery] string? search, [FromQuery] bool? soloActivos)
+    public async Task<IActionResult> Listar(
+        [FromQuery] string? search,
+        [FromQuery] bool? soloActivos,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int porPagina = Paginacion.PorDefecto)
     {
         var query = db.Repuestos.AsNoTracking().AsQueryable();
 
@@ -29,7 +33,14 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
                 (r.Descripcion != null && r.Descripcion.ToLower().Contains(termino)));
         }
 
-        var repuestos = await query.OrderBy(r => r.Nombre).ToListAsync();
+        var ordenados = query.OrderBy(r => r.Nombre).ThenBy(r => r.Id);
+
+        // Sin "pagina" se devuelve la lista completa (la usan los desplegables).
+        if (pagina.HasValue)
+            return Ok(await ordenados.PaginarAsync(pagina.Value, porPagina));
+
+        var repuestos = await ordenados.ToListAsync();
+
         return Ok(repuestos);
     }
 

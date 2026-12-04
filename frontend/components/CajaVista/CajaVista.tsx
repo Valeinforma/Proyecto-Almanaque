@@ -35,7 +35,9 @@ import Cargando from '@/components/Cargando/Cargando';
 import ErrorCarga from '@/components/ErrorCarga/ErrorCarga';
 import ListaVacia from '@/components/ListaVacia/ListaVacia';
 import AccesoRestringido from '@/components/AccesoRestringido/AccesoRestringido';
+import Paginador from '@/components/Paginador/Paginador';
 import useCajaApi from '@/hooks/useCajaApi';
+import useMovimientosCaja from '@/hooks/useMovimientosCaja';
 import { useSesion } from '@/lib/auth';
 import { formatearFechaHora, formatearPesos } from '@/lib/formato';
 import { ETIQUETAS_METODO, METODOS_PAGO } from '@/types/facturacion';
@@ -59,6 +61,9 @@ function Caja() {
   const {
     actual,
     historial,
+    cargandoHistorial,
+    errorHistorial,
+    irAPaginaHistorial,
     cargando,
     error,
     obtener,
@@ -77,7 +82,7 @@ function Caja() {
     return <ErrorCarga mensaje="No se pudo cargar la caja." error={error} onReintentar={obtener} />;
   }
 
-  const cerradas = historial.filter((c) => c.estado === 'Cerrada');
+  const cerradas = historial?.items ?? [];
 
   async function verDetalle(id: number) {
     setDetalle(await obtenerCaja(id));
@@ -153,7 +158,11 @@ function Caja() {
             />
           </div>
 
-          <DetalleCaja detalle={actual} />
+          {/* La key vuelve a la página 1 cuando entra un movimiento. */}
+          <DetalleCaja
+            key={`${actual.resumen.id}-${actual.resumen.cantidadMovimientos}`}
+            detalle={actual}
+          />
         </>
       ) : (
         <AbrirCaja onAbrir={abrirCaja} />
@@ -216,6 +225,22 @@ function Caja() {
         </div>
       )}
 
+      {errorHistorial && (
+        <p className="mt-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+          {errorHistorial}
+        </p>
+      )}
+      {historial && (
+        <Paginador
+          pagina={historial.pagina}
+          totalPaginas={historial.totalPaginas}
+          total={historial.total}
+          porPagina={historial.porPagina}
+          deshabilitado={cargandoHistorial}
+          onCambiar={irAPaginaHistorial}
+        />
+      )}
+
       {/* Modales */}
       <Modal
         abierto={modalMovimiento}
@@ -244,10 +269,13 @@ function Caja() {
       <Modal
         abierto={detalle !== null}
         onCerrar={() => setDetalle(null)}
-        titulo={detalle ? `Caja #${detalle.resumen.id}` : ''}
+        titulo={detalle ? `Caja #${detalle.resumen.id} · Resumen del cierre` : ''}
       >
         {detalle && (
           <div className="max-h-[70vh] overflow-y-auto pr-1">
+            <ResumenCierre detalle={detalle} />
+
+            <h4 className="mb-2 text-sm font-semibold text-texto">Arqueo del efectivo</h4>
             <dl className="mb-4 grid grid-cols-2 gap-2 rounded-lg bg-panel-2 p-3 text-sm">
               <dt className="text-texto-2">Saldo inicial</dt>
               <dd className="text-right text-texto">{formatearPesos(detalle.resumen.saldoInicial)}</dd>
@@ -269,7 +297,7 @@ function Caja() {
             {detalle.observacionesCierre && (
               <p className="mb-3 text-xs text-texto-2">Cierre: {detalle.observacionesCierre}</p>
             )}
-            <DetalleCaja detalle={detalle} compacto />
+            <DetalleCaja key={detalle.resumen.id} detalle={detalle} compacto />
           </div>
         )}
       </Modal>
@@ -290,13 +318,62 @@ function Diferencia({ valor }: { valor: number | null }) {
   );
 }
 
+// Cuánto dejó la caja: ingresos − egresos, en total y por medio de
+// pago. El saldo inicial no cuenta (ya estaba en el cajón).
+function ResumenCierre({ detalle }: { detalle: ICajaDetalle }) {
+  const { totalIngresos, totalEgresos } = detalle.resumen;
+
+  return (
+    <section className="mb-4">
+      <div className="rounded-lg border border-exito/30 bg-exito/10 p-4 text-center">
+        <p className="text-xs font-medium uppercase tracking-wide text-texto-2">Total ganado</p>
+        <p className="mt-1 text-2xl font-semibold text-texto">
+          {formatearPesos(totalIngresos - totalEgresos)}
+        </p>
+        <p className="mt-1 text-xs text-texto-2">
+          Ingresos {formatearPesos(totalIngresos)} · Egresos {formatearPesos(totalEgresos)}
+        </p>
+      </div>
+
+      <div className="mt-3 overflow-x-auto rounded-lg border border-white/10">
+        <table className="w-full text-sm">
+          <thead className="border-b border-white/10 text-left text-xs text-texto-2">
+            <tr>
+              <th className="px-3 py-2 font-medium">Medio de pago</th>
+              <th className="px-3 py-2 text-right font-medium">Ingresos</th>
+              <th className="px-3 py-2 text-right font-medium">Egresos</th>
+              <th className="px-3 py-2 text-right font-medium">Ganado</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/5">
+            {detalle.totalesPorMetodo.map((t) => (
+              <tr key={t.metodoPago}>
+                <td className="px-3 py-2 text-texto">{ETIQUETAS_METODO[t.metodoPago]}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right text-texto-2">
+                  {formatearPesos(t.ingresos)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2 text-right text-texto-2">
+                  {formatearPesos(t.egresos)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-texto">
+                  {formatearPesos(t.neto)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 function DetalleCaja({ detalle, compacto = false }: { detalle: ICajaDetalle; compacto?: boolean }) {
   const totales = detalle.totalesPorMetodo.filter((t) => t.ingresos > 0 || t.egresos > 0);
 
   return (
     <div className={compacto ? 'flex flex-col gap-4' : 'grid grid-cols-1 gap-4 lg:grid-cols-3'}>
-      {/* Totales por medio de pago */}
-      <div className="rounded-xl border border-white/10 bg-panel p-4">
+      {/* Totales por medio de pago (en el modal van en ResumenCierre) */}
+      <div className={compacto ? 'hidden' : 'rounded-xl border border-white/10 bg-panel p-4'}>
         <h4 className="mb-2 text-sm font-semibold text-texto">Por medio de pago</h4>
         {totales.length === 0 ? (
           <p className="text-sm text-texto-2">Sin movimientos todavía.</p>
@@ -322,19 +399,52 @@ function DetalleCaja({ detalle, compacto = false }: { detalle: ICajaDetalle; com
         className={`rounded-xl border border-white/10 bg-panel p-4 ${compacto ? '' : 'lg:col-span-2'}`}
       >
         <h4 className="mb-2 text-sm font-semibold text-texto">
-          Movimientos ({detalle.movimientos.length})
+          Movimientos ({detalle.resumen.cantidadMovimientos})
         </h4>
-        {detalle.movimientos.length === 0 ? (
-          <p className="text-sm text-texto-2">Sin movimientos todavía.</p>
-        ) : (
-          <ul className="divide-y divide-white/5 text-sm">
-            {detalle.movimientos.map((m) => (
+        <ListaMovimientos cajaId={detalle.resumen.id} />
+      </div>
+    </div>
+  );
+}
+
+function ListaMovimientos({ cajaId }: { cajaId: number }) {
+  const { datos, cargando, error, irAPagina, reintentar } = useMovimientosCaja(cajaId);
+
+  return (
+    <>
+      {error && (
+        <div className="mb-2 flex items-center justify-between gap-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+          <span>{error}</span>
+          <Button variante="secondary" tamano="sm" onClick={reintentar}>
+            Reintentar
+          </Button>
+        </div>
+      )}
+      {datos === null ? (
+        !error && <p className="text-sm text-texto-2">Cargando movimientos…</p>
+      ) : datos.total === 0 ? (
+        <p className="text-sm text-texto-2">Sin movimientos todavía.</p>
+      ) : (
+        <>
+          <ul
+            aria-busy={cargando}
+            className={`divide-y divide-white/5 text-sm transition-opacity ${cargando ? 'opacity-50' : ''}`}
+          >
+            {datos.items.map((m) => (
               <FilaMovimiento key={m.id} m={m} />
             ))}
           </ul>
-        )}
-      </div>
-    </div>
+          <Paginador
+            pagina={datos.pagina}
+            totalPaginas={datos.totalPaginas}
+            total={datos.total}
+            porPagina={datos.porPagina}
+            deshabilitado={cargando}
+            onCambiar={irAPagina}
+          />
+        </>
+      )}
+    </>
   );
 }
 

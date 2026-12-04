@@ -22,6 +22,8 @@ interface PaginadorProps {
   /** Total de items filtrados (para el texto "Mostrando X–Y de Z"). */
   total?: number;
   porPagina?: number;
+  /** Bloquea los botones mientras llega la página pedida. */
+  deshabilitado?: boolean;
 }
 
 export default function Paginador({
@@ -30,6 +32,7 @@ export default function Paginador({
   onCambiar,
   total,
   porPagina,
+  deshabilitado = false,
 }: PaginadorProps) {
   if (totalPaginas <= 1) return null;
 
@@ -44,7 +47,7 @@ export default function Paginador({
   return (
     <nav
       aria-label="Paginación"
-      className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-4 sm:flex-row"
+      className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-4 sm:flex-row sm:flex-wrap"
     >
       <p className="text-xs text-texto-2">
         {desde !== null && hasta !== null
@@ -56,7 +59,7 @@ export default function Paginador({
         <Button
           variante="secondary"
           tamano="sm"
-          disabled={pagina <= 1}
+          disabled={deshabilitado || pagina <= 1}
           onClick={() => onCambiar(pagina - 1)}
           aria-label="Página anterior"
         >
@@ -71,7 +74,7 @@ export default function Paginador({
         <Button
           variante="secondary"
           tamano="sm"
-          disabled={pagina >= totalPaginas}
+          disabled={deshabilitado || pagina >= totalPaginas}
           onClick={() => onCambiar(pagina + 1)}
           aria-label="Página siguiente"
         >

@@ -131,8 +131,8 @@ export interface ICajaDetalle {
   observaciones: string | null;
   observacionesCierre: string | null;
   totalesPorMetodo: ITotalMetodoPago[];
-  movimientos: IMovimientoCaja[];
 }
+
 
 export interface IMovimientoCajaInput {
   tipo: TipoMovimientoCaja;

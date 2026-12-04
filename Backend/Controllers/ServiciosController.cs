@@ -14,7 +14,11 @@ namespace Backend.Controllers;
 public class ServiciosController(AppDbContext db, SupabaseStorageService storage) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Listar([FromQuery] string? search, [FromQuery] bool? soloActivos)
+    public async Task<IActionResult> Listar(
+        [FromQuery] string? search,
+        [FromQuery] bool? soloActivos,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int porPagina = Paginacion.PorDefecto)
     {
         var query = db.Servicios.AsNoTracking().AsQueryable();
 
@@ -29,7 +33,14 @@ public class ServiciosController(AppDbContext db, SupabaseStorageService storage
                 (s.Descripcion != null && s.Descripcion.ToLower().Contains(termino)));
         }
 
-        var servicios = await query.OrderBy(s => s.Nombre).ToListAsync();
+        var ordenados = query.OrderBy(s => s.Nombre).ThenBy(s => s.Id);
+
+        // Sin "pagina" se devuelve la lista completa (la usan los desplegables).
+        if (pagina.HasValue)
+            return Ok(await ordenados.PaginarAsync(pagina.Value, porPagina));
+
+        var servicios = await ordenados.ToListAsync();
+
         return Ok(servicios);
     }
 

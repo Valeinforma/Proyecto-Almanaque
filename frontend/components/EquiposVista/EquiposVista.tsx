@@ -23,6 +23,7 @@ import Buscador from '@/components/Buscador/Buscador';
 import Cargando from '@/components/Cargando/Cargando';
 import ErrorCarga from '@/components/ErrorCarga/ErrorCarga';
 import ListaVacia from '@/components/ListaVacia/ListaVacia';
+import PieLista from '@/components/PieLista/PieLista';
 import { useEquipos } from '@/components/EquiposContext/EquiposContext';
 
 export default function EquiposVista() {
@@ -33,7 +34,9 @@ export default function EquiposVista() {
     busqueda,
     setBusqueda,
     equiposVisibles,
+    lista,
     clientes,
+    errorClientes,
     equipoAEditar,
     setEquipoAEditar,
     equipoAEliminar,
@@ -76,7 +79,7 @@ export default function EquiposVista() {
       </div>
 
       {/* Vacío */}
-      {equiposVisibles.length === 0 && (
+      {!lista.actualizando && equiposVisibles.length === 0 && (
         <ListaVacia
           texto={
             busqueda
@@ -150,12 +153,19 @@ export default function EquiposVista() {
         })}
       </div>
 
+      <PieLista lista={lista} />
+
       {/* Modal: editar */}
       <Modal
         abierto={equipoAEditar !== null}
         onCerrar={() => setEquipoAEditar(null)}
         titulo={equipoAEditar ? `Editar equipo #${equipoAEditar.id}` : ''}
       >
+        {equipoAEditar && errorClientes && (
+          <p className="mb-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+            No se pudo cargar la lista de clientes: {errorClientes}
+          </p>
+        )}
         {equipoAEditar && (
           <EquipoForm
             clientes={clientes}

@@ -4,7 +4,8 @@
 // hooks/useCajaApi.ts — CAJA DEL TALLER
 // ------------------------------------------------------------
 //   · actual    → GET /caja/actual (204 = no hay caja abierta → null)
-//   · historial → GET /caja (cajas anteriores con su arqueo)
+//   · historial → GET /caja?estado=Cerrada (de a una página)
+//   · movimientos → ver hooks/useMovimientosCaja.ts
 // Abrir, cerrar y registrar movimientos devuelven la caja
 // actualizada; igual se recarga el historial (cambia el resumen).
 // ============================================================
@@ -16,21 +17,32 @@ import type {
   ICajaResumen,
   IMovimientoCajaInput,
 } from '@/interfaces/IFacturacion';
+import type { IPagina } from '@/interfaces/IPagina';
+import { POR_PAGINA } from '@/types/paginacion';
+
+function traerHistorial(pagina: number): Promise<IPagina<ICajaResumen>> {
+  return api.get<IPagina<ICajaResumen>>(
+    `/caja?estado=Cerrada&pagina=${pagina}&porPagina=${POR_PAGINA}`
+  );
+}
 
 export default function useCajaApi() {
   const [actual, setActual] = useState<ICajaDetalle | null>(null);
-  const [historial, setHistorial] = useState<ICajaResumen[]>([]);
+  const [historial, setHistorial] = useState<IPagina<ICajaResumen> | null>(null);
+  const [cargandoHistorial, setCargandoHistorial] = useState(false);
+  const [errorHistorial, setErrorHistorial] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const traerTodo = useCallback((): Promise<void> => {
     return Promise.all([
       api.get<ICajaDetalle | undefined>('/caja/actual'),
-      api.get<ICajaResumen[]>('/caja'),
+      traerHistorial(1),
     ])
       .then(([a, h]) => {
         setActual(a ?? null);
         setHistorial(h);
+        setErrorHistorial(null);
         setError(null);
       })
       .catch((e: unknown) => {
@@ -47,6 +59,18 @@ export default function useCajaApi() {
       .then(() => traerTodo())
       .finally(() => setCargando(false));
   }, [traerTodo]);
+
+  const irAPaginaHistorial = useCallback(async (pagina: number): Promise<void> => {
+    setCargandoHistorial(true);
+    setErrorHistorial(null);
+    try {
+      setHistorial(await traerHistorial(pagina));
+    } catch (e) {
+      setErrorHistorial(e instanceof Error ? e.message : 'No se pudo cargar la página');
+    } finally {
+      setCargandoHistorial(false);
+    }
+  }, []);
 
   const abrirCaja = useCallback(
     async (saldoInicial: number, observaciones: string | null): Promise<void> => {
@@ -88,6 +112,9 @@ export default function useCajaApi() {
   return {
     actual,
     historial,
+    cargandoHistorial,
+    errorHistorial,
+    irAPaginaHistorial,
     cargando,
     error,
     obtener,

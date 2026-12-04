@@ -11,7 +11,7 @@
 //   · estado UI     → busqueda + los tres modales (editar,
 //     eliminar, ver equipos); null = cerrado (mismo criterio
 //     que las páginas originales)
-//   · derivados     → clientesVisibles (filtrado en cliente)
+//   · lista         → una página por vez (hooks/useListaPaginada)
 //
 // Consumo (dentro del Provider, si no lanza):
 //   const { clientesVisibles, setClienteAEditar } = useClientes();
@@ -20,11 +20,11 @@
 import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import useClientesApi from '@/hooks/useClientesApi';
+import useListaPaginada, { type ListaPaginada } from '@/hooks/useListaPaginada';
 import type { ICliente, IClienteInput } from '@/interfaces/ICliente';
 
 interface ClientesContextValue {
   // datos (del hook)
-  clientes: ICliente[];
   cargando: boolean;
   error: string | null;
   recargar: () => void;
@@ -32,6 +32,7 @@ interface ClientesContextValue {
   busqueda: string;
   setBusqueda: (texto: string) => void;
   clientesVisibles: ICliente[];
+  lista: ListaPaginada<ICliente>;
   // modales (null = cerrado)
   clienteAEditar: ICliente | null;
   setClienteAEditar: (cliente: ICliente | null) => void;
@@ -48,16 +49,10 @@ interface ClientesContextValue {
 const ClientesContext = createContext<ClientesContextValue | null>(null);
 
 export function ClientesProvider({ children }: { children: ReactNode }) {
-  const {
-    clientes,
-    cargando,
-    error,
-    obtenerClientes,
-    editarCliente,
-    eliminarCliente,
-  } = useClientesApi();
+  const { editarCliente, eliminarCliente } = useClientesApi({ autoCargar: false });
+  // Solo la página visible; la búsqueda la resuelve el backend.
+  const lista = useListaPaginada<ICliente>('/clientes');
 
-  const [busqueda, setBusqueda] = useState('');
   const [clienteAEditar, setClienteAEditar] = useState<ICliente | null>(null);
   const [clienteAEliminar, setClienteSeleccion] = useState<ICliente | null>(null);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
@@ -69,24 +64,13 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
   }
   const [clienteEquipos, setClienteEquipos] = useState<ICliente | null>(null);
 
-  // Traemos TODO el listado una vez y filtramos acá (evita un
-  // request por tecla; el backend acepta ?search= si crece).
-  const t = busqueda.trim().toLowerCase();
-  const clientesVisibles = t
-    ? clientes.filter(
-        (c) =>
-          c.nombre.toLowerCase().includes(t) ||
-          c.apellido.toLowerCase().includes(t) ||
-          (c.email ?? '').toLowerCase().includes(t)
-      )
-    : clientes;
-
   // EDITAR: el form manda los datos → PUT → el hook actualiza la
   // copia local y cerramos el modal (si el PUT falla, el error
   // lo captura el form y el modal queda abierto).
   async function guardarEdicion(datos: IClienteInput) {
     await editarCliente(clienteAEditar!.id, datos);
     setClienteAEditar(null);
+    lista.recargar();
   }
 
   // ELIMINAR: DELETE → el hook quita de la lista local.
@@ -95,21 +79,20 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
     try {
       await eliminarCliente(clienteAEliminar!.id);
       setClienteAEliminar(null);
+      lista.recargar();
     } catch (err) {
       setErrorEliminar(err instanceof Error ? err.message : 'Error al eliminar');
     }
   }
 
   const value: ClientesContextValue = {
-    clientes,
-    cargando,
-    error,
-    recargar: () => {
-      obtenerClientes();
-    },
-    busqueda,
-    setBusqueda,
-    clientesVisibles,
+    cargando: lista.cargando,
+    error: lista.datos ? null : lista.error,
+    recargar: lista.recargar,
+    busqueda: lista.busqueda,
+    setBusqueda: lista.setBusqueda,
+    clientesVisibles: lista.items,
+    lista,
     clienteAEditar,
     setClienteAEditar,
     clienteAEliminar,
