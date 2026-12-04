@@ -5,9 +5,9 @@
         "oAuthBrandDisplayName": "TechFix Manager",
         "supportEmail": "valentino.machado108@gmail.com",
         "authorizedRedirectUris": [
-          "localhost",
-          "sistema-reparaciones.onrender.com",
-          "proyecto-almanaque.onrender.com"
+          "http://localhost:3000/__/auth/handler",
+          "https://sistema-reparaciones.onrender.com/__/auth/handler",
+          "https://proyecto-almanaque.onrender.com/__/auth/handler"
         ]
       }
     }
