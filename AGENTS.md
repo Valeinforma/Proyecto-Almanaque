@@ -62,22 +62,22 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 - Usuarios seed: `admin@techfix.com`/`admin123` (Admin), `tecnico@techfix.com`/`tecnico123` (Tecnico), `recepcion@techfix.com`/`recepcion123` (Recepcion)
 - Contraseñas: hash BCrypt (nunca texto plano en la DB)
 - **Login con Google (Firebase)**: el frontend abre el popup con `signInWithPopup`, obtiene el ID token y lo manda a `POST /api/auth/google`. El backend lo verifica con `FirebaseAuthService` contra Identity Toolkit usando `Firebase:ApiKey` (API key web pública, sin service account), exige `emailVerified` y proveedor `google.com`, y busca/crea el usuario en la DB. Si el email no existe se crea con rol **Recepcion** (igual que `/registro`); si existe pero está inactivo → 403. La sesión devuelta es el mismo `{ id, nombre, email, rol }`. Proyecto Firebase: **`techfix-manager-4730`** (Google habilitado). La config del proveedor vive en `firebase.json`; para reaplicarla: `npx firebase-tools deploy --only auth`.
-- **Sin "olvidé mi contraseña"**: la función se quitó (la tabla `password_reset_tokens` se borró con la migración `QuitarRecuperacionPassword`) porque Render free bloquea SMTP y Resend sin dominio propio solo entrega al dueño de la cuenta. Las contraseñas las cambia un Admin desde Usuarios (o la suya en Configuración).
+- **Sin "olvidé mi contraseña"**: la función se quitó (la tabla `password_reset_tokens` se borró con la migración `QuitarRecuperacionPassword`) porque Render free bloquea SMTP y Resend sin dominio propio solo entrega al dueño de la cuenta. Las contraseñas las cambia un Admin desde Usuarios, y cada usuario la suya desde Configuración (`PUT /api/auth/password`; los que entran solo con Google no tienen una propia).
 
 ### API groups (`/api/*`)
 
 | Grupo | Rutas | Roles con acceso |
 |-------|-------|------------------|
-| Auth | POST `/api/auth/login` (público), POST `/api/auth/registro` (público), POST `/api/auth/google` (público, ID token de Firebase), GET `/api/auth/me` | cualquiera autenticado |
+| Auth | POST `/api/auth/login` (público), POST `/api/auth/registro` (público), POST `/api/auth/google` (público, ID token de Firebase), GET `/api/auth/me`, PUT `/api/auth/password` (cada usuario cambia la suya, pide la actual) | cualquiera autenticado |
 | Clientes | GET/POST/PUT/DELETE `/api/clientes` | Admin, Tecnico, Recepcion |
 | Equipos | GET/POST/PUT/DELETE `/api/equipos` | Admin, Tecnico, Recepcion |
-| Órdenes | GET/POST/PUT/DELETE `/api/ordenes`, PUT `/api/ordenes/{id}/estado`, GET `/api/ordenes/tecnicos` (técnicos activos asignables) | Admin, Tecnico, Recepcion |
+| Órdenes | GET/POST/PUT/DELETE `/api/ordenes`, PUT `/api/ordenes/{id}/estado`, GET `/api/ordenes/tecnicos` (técnicos activos asignables) | Admin, Tecnico, Recepcion (Recepcion no puede agregar, quitar ni cambiar repuestos: 403) |
 | Facturas | GET `/api/facturas` (filtros `estado`, `search`, `desde`, `hasta`), GET `/api/facturas/{id}`, GET `/api/facturas/pendientes` (órdenes presupuestadas sin factura), POST `/api/facturas`, POST `/api/facturas/{id}/anular` (solo Admin) | Admin, Recepcion |
 | Caja | GET `/api/caja/actual` (204 si no hay abierta), GET `/api/caja` (historial paginado: `estado`, `desde`, `hasta`, `pagina`, `porPagina`), GET `/api/caja/{id}` (resumen), GET `/api/caja/{id}/movimientos` (paginado, de a 8), POST `/api/caja/abrir`, POST `/api/caja/cerrar` (arqueo), POST `/api/caja/movimientos` (ingreso/egreso manual) | Admin, Recepcion |
 | Servicios | GET `/api/servicios` (todos; con `pagina` devuelve una página), POST/PUT/DELETE | escritura: Admin, Tecnico |
 | Repuestos | GET/POST/PUT/DELETE `/api/repuestos` | Admin, Tecnico |
 | Usuarios | GET/POST/PUT/DELETE `/api/usuarios` | Admin |
-| Dashboard | GET `/api/dashboard/resumen` | cualquiera autenticado |
+| Dashboard | GET `/api/dashboard/resumen` | cualquiera autenticado (`ingresosEstimados` viene `null` para Tecnico) |
 | Catálogo público | GET `/api/publico/catalogo` | **público** (sin sesión): servicios activos + repuestos activos con stock, mínimos campos (vitrina de la landing `/`), incluye `imagenUrl` |
 | Archivos (imágenes) | POST `/api/archivo/imagen?carpeta=repuestos\|servicios` (multipart, campo `archivo`, JPG/PNG/WEBP/GIF ≤5MB) → `{ url }` | carpeta `repuestos`: Admin, Tecnico · carpeta `servicios`: solo Admin. Sube a Supabase Storage (bucket `StorageFix` público, carpeta `imagenes/`) desde el backend con la service key; el front solo recibe la URL pública. `repuestos`/`servicios` guardan la URL en `imagen_url` |
 

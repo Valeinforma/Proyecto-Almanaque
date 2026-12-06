@@ -64,6 +64,22 @@ public class AuthController(
         return Ok(ConToken(usuario));
     }
 
+    // Cada usuario cambia SU contraseña (Admin, Tecnico y Recepcion).
+    [HttpPut("password")]
+    [Authorize]
+    public async Task<IActionResult> CambiarPassword([FromBody] CambiarPasswordDto request)
+    {
+        var idClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (!int.TryParse(idClaim, out var usuarioId))
+            return Unauthorized();
+
+        if (!await authService.CambiarPasswordAsync(usuarioId, request.PasswordActual, request.PasswordNueva))
+            return BadRequest(new { mensaje = "La contraseña actual no es correcta" });
+
+        return Ok(new { mensaje = "Contraseña actualizada" });
+    }
+
     [HttpGet("me")]
     [Authorize]
     public async Task<IActionResult> Me()

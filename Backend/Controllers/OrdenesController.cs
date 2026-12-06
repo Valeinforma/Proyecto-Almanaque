@@ -97,6 +97,9 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (!tecnicoValido)
             return BadRequest(new { mensaje = "El responsable debe ser un técnico activo" });
 
+        if (User.IsInRole(Roles.Recepcion) && request.DetallesRepuestos is { Count: > 0 })
+            return StatusCode(StatusCodes.Status403Forbidden, new { mensaje = MensajeSinRepuestos });
+
         // Todo o nada: si una línea falla no se guarda ni la orden ni
         // ningún descuento de stock.
         await using var transaccion = await db.Database.BeginTransactionAsync();
@@ -139,6 +142,12 @@ public class OrdenesController(AppDbContext db) : ControllerBase
             return NotFound(new { mensaje = "Orden no encontrada" });
 
         var detallesEnviados = request.DetallesServicios is not null || request.DetallesRepuestos is not null;
+
+        // Recepción puede tocar los servicios, pero no los repuestos (stock):
+        // si reenvía las líneas, la lista de repuestos tiene que ser igual.
+        if (detallesEnviados && User.IsInRole(Roles.Recepcion)
+            && CambiaRepuestos(orden, request.DetallesRepuestos ?? []))
+            return StatusCode(StatusCodes.Status403Forbidden, new { mensaje = MensajeSinRepuestos });
 
         // Facturada: el presupuesto queda congelado (la factura copió sus líneas).
         if ((detallesEnviados || request.Costo.HasValue) && await TieneFacturaVigente(orden.Id))
@@ -237,6 +246,22 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         await db.SaveChangesAsync();
 
         return Ok(new { mensaje = "Orden eliminada" });
+    }
+
+    private const string MensajeSinRepuestos =
+        "Recepción no puede agregar, quitar ni cambiar repuestos de una orden.";
+
+    private static bool CambiaRepuestos(OrdenServicio orden, IEnumerable<DetalleRepuestoInput> enviados)
+    {
+        var actuales = orden.DetallesRepuestos
+            .GroupBy(d => d.RepuestoId)
+            .ToDictionary(g => g.Key, g => g.Sum(d => d.Cantidad));
+        var nuevos = enviados
+            .GroupBy(d => d.RepuestoId)
+            .ToDictionary(g => g.Key, g => g.Sum(d => d.Cantidad));
+
+        return actuales.Count != nuevos.Count
+            || actuales.Any(a => !nuevos.TryGetValue(a.Key, out var cantidad) || cantidad != a.Value);
     }
 
     private async Task<OrdenServicio?> CargarOrden(int id)

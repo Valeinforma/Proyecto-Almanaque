@@ -35,7 +35,10 @@ public class DashboardController(AppDbContext db) : ControllerBase
             EnDiagnostico: ordenes.Count(o => o.Estado == EstadoOrden.EnDiagnostico),
             EnReparacion: ordenes.Count(o => o.Estado == EstadoOrden.EnReparacion),
             ListasParaEntregar: ordenes.Count(o => o.Estado == EstadoOrden.Listo),
-            IngresosEstimados: ordenes.Where(o => o.Estado != EstadoOrden.Cancelado).Sum(o => o.Costo),
+            // El técnico no accede a facturación ni caja: no ve los ingresos.
+            IngresosEstimados: User.IsInRole(Roles.Tecnico)
+                ? null
+                : ordenes.Where(o => o.Estado != EstadoOrden.Cancelado).Sum(o => o.Costo),
             TotalClientes: await db.Clientes.CountAsync(),
             TotalEquipos: await db.Equipos.CountAsync(),
             TotalServiciosActivos: await db.Servicios.CountAsync(s => s.Activo),

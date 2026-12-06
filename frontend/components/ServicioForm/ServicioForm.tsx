@@ -42,7 +42,12 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
   const [nombre, setNombre] = useState(inicial?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
   const [precio, setPrecio] = useState(inicial ? String(inicial.precio) : '');
-  const [activo, setActivo] = useState(inicial?.activo ?? true);
+  // Sin foto un servicio no puede estar activo (se muestra en la tienda).
+  // Quien no sube fotos (Técnico) y no tiene una foto ya cargada no puede
+  // activarlo: queda inactivo y el checkbox bloqueado, con el motivo a la vista.
+  const sinFotoPosible = !puedeSubirFoto && !inicial?.imagenUrl;
+  const [activoElegido, setActivoElegido] = useState(inicial?.activo ?? true);
+  const activo = sinFotoPosible ? false : activoElegido;
 
   // Foto: archivo nuevo pendiente de subir + URL ya guardada.
   const [archivo, setArchivo] = useState<File | null>(null);
@@ -162,12 +167,17 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
         <input
           type="checkbox"
           checked={activo}
-          onChange={(e) => setActivo(e.target.checked)}
-          disabled={enviando}
+          onChange={(e) => setActivoElegido(e.target.checked)}
+          disabled={enviando || sinFotoPosible}
           className="size-4 accent-[#38bdf8]"
         />
         Activo (disponible para nuevas órdenes)
       </label>
+      {sinFotoPosible && (
+        <p className="-mt-2 text-xs text-texto-2">
+          Se guarda como inactivo: la foto la carga un Administrador, y recién entonces se puede activar.
+        </p>
+      )}
 
       {errorBackend && (
         <p className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">

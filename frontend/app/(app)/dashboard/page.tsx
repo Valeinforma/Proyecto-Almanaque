@@ -86,7 +86,11 @@ export default function DashboardPage() {
       </div>
 
       {/* ---------- 5 estadísticas (SDD §6) ---------- */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div
+        className={`grid grid-cols-2 gap-3 md:grid-cols-3 ${
+          resumen.ingresosEstimados === null ? 'xl:grid-cols-4' : 'xl:grid-cols-5'
+        }`}
+      >
         <StatCard
           titulo="Órdenes abiertas"
           valor={resumen.ordenesAbiertas}
@@ -112,13 +116,15 @@ export default function DashboardPage() {
           Icono={PackageCheck}
           tono="aviso"
         />
-        <StatCard
-          titulo="Ingresos estimados"
-          valor={formatearPesos(resumen.ingresosEstimados)}
-          Icono={CircleDollarSign}
-          tono="exito"
-          detalle="de órdenes no canceladas"
-        />
+        {resumen.ingresosEstimados !== null && (
+          <StatCard
+            titulo="Ingresos estimados"
+            valor={formatearPesos(resumen.ingresosEstimados)}
+            Icono={CircleDollarSign}
+            tono="exito"
+            detalle="de órdenes no canceladas"
+          />
+        )}
       </div>
 
       {/* ---------- Dos columnas ---------- */}

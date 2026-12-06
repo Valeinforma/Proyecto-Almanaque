@@ -57,6 +57,12 @@ export async function revalidarSesion(): Promise<void> {
   }
 }
 
+// PUT /api/auth/password: cada usuario cambia SU contraseña (pide la actual).
+// Lanza ApiError(400, 'La contraseña actual no es correcta') si no coincide.
+export async function cambiarMiPassword(passwordActual: string, passwordNueva: string): Promise<void> {
+  await api.put('/auth/password', { passwordActual, passwordNueva });
+}
+
 // Cierra la sesión (borra localStorage + notifica a useSesion).
 // El caller suele navegar a /login después.
 export function cerrarSesion(): void {

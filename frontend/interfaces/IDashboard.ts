@@ -26,7 +26,8 @@ export interface IDashboard {
   enDiagnostico: number;
   enReparacion: number;
   listasParaEntregar: number;
-  ingresosEstimados: number;
+  // null para el Técnico: no ve los ingresos (el backend no los manda).
+  ingresosEstimados: number | null;
   totalClientes: number;
   totalEquipos: number;
   totalServiciosActivos: number;

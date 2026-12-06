@@ -54,6 +54,22 @@ public class AuthService(AppDbContext db)
         return new UsuarioInfoDto(usuario.Id, usuario.Nombre, usuario.Email, usuario.Rol);
     }
 
+    /// <summary>
+    /// Cambia la contraseña del propio usuario. Devuelve false si la
+    /// actual no coincide (o el usuario no existe / está inactivo).
+    /// </summary>
+    public async Task<bool> CambiarPasswordAsync(int id, string actual, string nueva)
+    {
+        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Id == id);
+
+        if (usuario is null || !usuario.Activo || !VerificarPassword(actual, usuario.PasswordHash))
+            return false;
+
+        usuario.PasswordHash = HashPassword(nueva);
+        await db.SaveChangesAsync();
+        return true;
+    }
+
     public static string HashPassword(string password)
         => BCrypt.Net.BCrypt.HashPassword(password);
 

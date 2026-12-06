@@ -33,6 +33,19 @@ public record RegistroRequestDto
     public string Password { get; init; } = "";
 }
 
+// Cambio de la contraseña propia (cualquier rol, con sesión): pide la actual.
+public record CambiarPasswordDto
+{
+    [Required(ErrorMessage = "La contraseña actual es obligatoria")]
+    [MaxLength(100, ErrorMessage = "La contraseña actual no puede superar los 100 caracteres")]
+    public string PasswordActual { get; init; } = "";
+
+    [Required(ErrorMessage = "La contraseña nueva es obligatoria")]
+    [StringLength(100, MinimumLength = 6,
+        ErrorMessage = "La contraseña nueva debe tener entre 6 y 100 caracteres")]
+    public string PasswordNueva { get; init; } = "";
+}
+
 // Login con Google vía Firebase (pantallas /login y /registro).
 // El frontend manda el ID token que emite Firebase; el backend lo
 // verifica contra Google y NUNCA confía en un email enviado a mano.

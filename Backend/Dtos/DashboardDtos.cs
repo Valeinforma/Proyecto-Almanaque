@@ -14,7 +14,7 @@ public record DashboardResponseDto(
     int EnDiagnostico,
     int EnReparacion,
     int ListasParaEntregar,
-    decimal IngresosEstimados,
+    decimal? IngresosEstimados,
     int TotalClientes,
     int TotalEquipos,
     int TotalServiciosActivos,

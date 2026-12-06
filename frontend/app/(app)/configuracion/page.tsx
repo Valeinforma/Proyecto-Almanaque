@@ -12,23 +12,20 @@
 //    (lib/configuracion.ts). Cuando exista el endpoint, solo
 //    hay que tocar ese módulo.
 //
-// 2. MI CONTRASEÑA — la API no tiene
-//    "cambiar mi contraseña". Sí permite que un ADMIN cambie
-//    la suya con PUT /usuarios/{id} (el mismo módulo de la
-//    Parte 7). La sección SOLO se muestra al Admin; los demás
-//    roles no la ven.
+// 2. MI CONTRASEÑA — PUT /api/auth/password (pide la actual).
+//    La ven TODOS los roles; Técnico y Recepción solo ven este
+//    bloque (los datos del taller y el sistema son del Admin).
 //
 // 3. SISTEMA — ping al health del backend (GET /, en la raíz,
 //    NO bajo /api), datos de la sesión y del stack.
 // ============================================================
 
 import { useCallback, useEffect, useState } from 'react';
-import { Building, KeyRound, Server, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Building, KeyRound, Server, RefreshCw } from 'lucide-react';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
-import useUsuariosApi from '@/hooks/useUsuariosApi';
 import { API_URL } from '@/lib/api';
-import { tieneRol, useSesion } from '@/lib/auth';
+import { cambiarMiPassword, tieneRol, useSesion } from '@/lib/auth';
 import { CONFIG_VACIA, guardarConfigTaller, obtenerConfigTaller } from '@/lib/configuracion';
 import type { ConfigTaller } from '@/lib/configuracion';
 
@@ -38,10 +35,6 @@ type EstadoApi = 'probando' | 'ok' | 'error';
 export default function ConfiguracionPage() {
   const sesion = useSesion();
   const esAdmin = tieneRol('Admin');
-
-  // El PUT de contraseña va por el hook (sin cargar el listado):
-  // la página no necesita GET /usuarios.
-  const { editarUsuario } = useUsuariosApi({ autoCargar: false });
 
   // ========================================================
   // 1) Datos del taller (localStorage)
@@ -72,6 +65,7 @@ export default function ConfiguracionPage() {
   // ========================================================
   // 2) Mi contraseña
   // ========================================================
+  const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');
   const [repetir, setRepetir] = useState('');
   const [passError, setPassError] = useState<string | null>(null);
@@ -83,6 +77,10 @@ export default function ConfiguracionPage() {
     if (passEnviando || !sesion) return;
 
     // ---------- validación ----------
+    if (!actual) {
+      setPassError('Ingresá tu contraseña actual.');
+      return;
+    }
     if (nueva.length < 6) {
       setPassError('La contraseña debe tener al menos 6 caracteres.');
       return;
@@ -97,18 +95,9 @@ export default function ConfiguracionPage() {
     setPassEnviando(true);
 
     try {
-      // PUT /usuarios/{id} es de REEMPLAZO total: manda todos
-      // los campos (tomamos nombre/email/rol de la sesión;
-      // activo=true porque para iniciar sesión hay que estarlo).
-      // El backend solo hashea `password` si viene no vacía.
-      await editarUsuario(sesion.id, {
-        nombre: sesion.nombre,
-        email: sesion.email,
-        rol: sesion.rol,
-        activo: true,
-        password: nueva,
-      });
+      await cambiarMiPassword(actual, nueva);
       setPassOk(true);
+      setActual('');
       setNueva('');
       setRepetir('');
     } catch (err) {
@@ -162,33 +151,22 @@ export default function ConfiguracionPage() {
     verificarApi();
   }
 
-  // ---------- sin acceso (no Admin) ----------
-  // El menú ya la oculta; esto cubre a quien entre por URL.
-  if (sesion && sesion.rol !== 'Admin') {
-    return (
-      <div className="mx-auto max-w-md rounded-xl border border-aviso/30 bg-aviso/10 p-6 text-center">
-        <ShieldAlert className="mx-auto size-8 text-aviso" />
-        <p className="mt-3 text-sm font-medium text-texto">
-          Esta sección es solo para Administradores.
-        </p>
-        <p className="mt-1 text-xs text-texto-2">
-          La configuración del sistema no está disponible para tu rol.
-        </p>
-      </div>
-    );
-  }
-
   // ========================================================
   // Render
   // ========================================================
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-lg font-semibold text-texto">Configuración</h1>
+      <h1 className="text-lg font-semibold text-texto">
+        {esAdmin ? 'Configuración' : 'Mi cuenta'}
+      </h1>
       <p className="mb-5 text-sm text-texto-2">
-        Preferencias del sistema y datos de la instancia.
+        {esAdmin
+          ? 'Preferencias del sistema y datos de la instancia.'
+          : `${sesion?.nombre ?? ''} · ${sesion?.rol ?? ''} · ${sesion?.email ?? ''}`}
       </p>
 
-      {/* ---------- 1) Datos del taller ---------- */}
+      {/* ---------- 1) Datos del taller (solo Admin) ---------- */}
+      {esAdmin && (
       <section className="rounded-xl border border-white/10 bg-panel p-5">
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-texto">
           <Building className="size-4 text-primario" />
@@ -238,22 +216,29 @@ export default function ConfiguracionPage() {
           </div>
         </form>
       </section>
+      )}
 
-      {/* ---------- 2) Mi contraseña (solo Admin) ---------- */}
-      {esAdmin && (
-        <section className="mt-4 rounded-xl border border-white/10 bg-panel p-5">
+      {/* ---------- 2) Mi contraseña (todos los roles) ---------- */}
+      <section className={`${esAdmin ? 'mt-4 ' : ''}rounded-xl border border-white/10 bg-panel p-5`}>
           <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-texto">
             <KeyRound className="size-4 text-primario" />
             Cambiar mi contraseña
           </h2>
 
           <p className="mb-4 text-xs text-texto-2">
-            Como Administrador podés reemplazar la contraseña de tu propio
-            usuario (la API lo permite con{' '}
-            <span className="font-mono">PUT /usuarios/&#123;id&#125;</span>).
+            Para cambiarla hace falta tu contraseña actual. Si entrás solo con
+            Google, tu cuenta no tiene una contraseña propia para cambiar.
           </p>
 
           <form onSubmit={cambiarPassword} className="flex flex-col gap-4">
+            <Input
+              type="password"
+              label="Contraseña actual *"
+              valor={actual}
+              onChange={setActual}
+              autoComplete="current-password"
+              disabled={passEnviando}
+            />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
                 type="password"
@@ -291,10 +276,10 @@ export default function ConfiguracionPage() {
               </Button>
             </div>
           </form>
-        </section>
-      )}
+      </section>
 
-      {/* ---------- 3) Sistema ---------- */}
+      {/* ---------- 3) Sistema (solo Admin) ---------- */}
+      {esAdmin && (
       <section className="mt-4 rounded-xl border border-white/10 bg-panel p-5">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-texto">
           <Server className="size-4 text-primario" />
@@ -354,6 +339,7 @@ export default function ConfiguracionPage() {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }
