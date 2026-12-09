@@ -86,7 +86,7 @@ export default function OrdenesVista() {
         <Buscador
           valor={busqueda}
           onCambio={setBusqueda}
-          placeholder="Buscar N° de orden, cliente o serie…"
+          placeholder="Buscar N° de orden, cliente o IMEI…"
         />
 
         <Button onClick={() => router.push('/ordenes/nueva')}>
@@ -139,8 +139,8 @@ export default function OrdenesVista() {
                   {[orden.equipoTipo, orden.equipoMarca, orden.equipoModelo]
                     .filter(Boolean)
                     .join(' ')}
-                  {orden.equipoNumeroSerie && (
-                    <span className="font-mono" title="Número de serie del equipo"> · N° serie {orden.equipoNumeroSerie}</span>
+                  {orden.equipoImei && (
+                    <span className="font-mono" title="IMEI del equipo"> · IMEI {orden.equipoImei}</span>
                   )}
                 </p>
               </div>

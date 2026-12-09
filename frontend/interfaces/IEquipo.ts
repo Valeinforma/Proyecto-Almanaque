@@ -16,7 +16,7 @@ export interface IEquipo {
   tipo: string | null;
   marca: string | null;
   modelo: string | null;
-  numeroSerie: string | null;
+  imei: string | null;
   descripcion: string | null;
   clienteNombre: string;
   ordenEstado: EstadoOrden | null; // estado de su orden actual (si tiene)
@@ -27,6 +27,6 @@ export interface IEquipoInput {
   tipo?: string | null;
   marca?: string | null;
   modelo?: string | null;
-  numeroSerie?: string | null;
+  imei?: string | null;
   descripcion?: string | null;
 }

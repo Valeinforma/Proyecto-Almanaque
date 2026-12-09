@@ -10,6 +10,7 @@ public static class Numeracion
 {
     public const long Ordenes = 7001;
     public const long Facturas = 7002;
+    public const long Remitos = 7003;
 
     public static Task BloquearAsync(AppDbContext db, long clave)
         => db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({clave})");

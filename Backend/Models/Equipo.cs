@@ -27,8 +27,8 @@ public class Equipo
     public string? Modelo { get; set; }
 
     [MaxLength(100)]
-    [Column("numero_serie")]
-    public string? NumeroSerie { get; set; }
+    [Column("imei")]
+    public string? Imei { get; set; }
 
     [MaxLength(1000)]
     [Column("descripcion")]

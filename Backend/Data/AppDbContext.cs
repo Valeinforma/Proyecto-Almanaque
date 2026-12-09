@@ -20,6 +20,8 @@ public class AppDbContext : DbContext
     public DbSet<Factura> Facturas => Set<Factura>();
     public DbSet<FacturaItem> FacturaItems => Set<FacturaItem>();
     public DbSet<FacturaPago> FacturaPagos => Set<FacturaPago>();
+    public DbSet<Remito> Remitos => Set<Remito>();
+    public DbSet<RemitoItem> RemitoItems => Set<RemitoItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -198,6 +200,46 @@ public class AppDbContext : DbContext
                 .WithOne(p => p.Factura)
                 .HasForeignKey(p => p.FacturaId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Remito>(entity =>
+        {
+            entity.HasIndex(r => r.Numero).IsUnique();
+            entity.Property(r => r.Estado).HasConversion<string>().HasMaxLength(20);
+            entity.Property(r => r.Total).HasPrecision(12, 2);
+
+            // Una orden no puede tener dos remitos vigentes.
+            entity.HasIndex(r => r.OrdenId)
+                .IsUnique()
+                .HasFilter("estado = 'Emitido'")
+                .HasDatabaseName("ix_remitos_orden_emitido");
+
+            entity.HasOne(r => r.Orden)
+                .WithMany()
+                .HasForeignKey(r => r.OrdenId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(r => r.Cliente)
+                .WithMany()
+                .HasForeignKey(r => r.ClienteId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(r => r.Usuario)
+                .WithMany()
+                .HasForeignKey(r => r.UsuarioId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasMany(r => r.Items)
+                .WithOne(i => i.Remito)
+                .HasForeignKey(i => i.RemitoId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RemitoItem>(entity =>
+        {
+            entity.Property(i => i.Tipo).HasConversion<string>().HasMaxLength(20);
+            entity.Property(i => i.PrecioUnitario).HasPrecision(12, 2);
+            entity.Property(i => i.Subtotal).HasPrecision(12, 2);
         });
 
         modelBuilder.Entity<FacturaItem>(entity =>

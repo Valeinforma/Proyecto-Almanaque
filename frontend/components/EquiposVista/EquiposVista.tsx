@@ -7,7 +7,7 @@
 // NO hace fetch ni tiene lógica de negocio propia.
 //
 // Tarjeta con lo que pide SDD §8: tipo, marca, modelo, número
-// de serie, cliente, descripción y estado de su orden (badge).
+// IMEI, cliente, descripción y estado de su orden (badge).
 // Acciones: buscar · crear · editar · eliminar · ver orden
 // relacionada.
 // ============================================================
@@ -67,7 +67,7 @@ export default function EquiposVista() {
         <Buscador
           valor={busqueda}
           onCambio={setBusqueda}
-          placeholder="Buscar por tipo, serie o cliente…"
+          placeholder="Buscar por tipo, IMEI o cliente…"
         />
 
         <Link href="/equipos/nuevo">
@@ -113,9 +113,9 @@ export default function EquiposVista() {
                 {equipo.ordenEstado && <EstadoBadge estado={equipo.ordenEstado} />}
               </div>
 
-              {/* Serie + descripción */}
+              {/* IMEI + descripción */}
               <div className="mt-3 flex flex-col gap-1 text-xs text-texto-2">
-                <span className="font-mono" title="Número de serie del equipo">N° serie: {equipo.numeroSerie ?? '—'}</span>
+                <span className="font-mono" title="IMEI del equipo">IMEI: {equipo.imei ?? '—'}</span>
                 {equipo.descripcion && (
                   <span className="line-clamp-2">{equipo.descripcion}</span>
                 )}

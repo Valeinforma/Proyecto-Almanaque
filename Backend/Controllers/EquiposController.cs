@@ -14,7 +14,18 @@ namespace Backend.Controllers;
 public class EquiposController(AppDbContext db) : ControllerBase
 {
     private const string MensajeSinIdentificacion =
-        "Completá al menos uno: tipo, marca, modelo o número de serie";
+        "Completá al menos uno: tipo, marca, modelo o IMEI";
+
+    // IMEI: 15 dígitos. Se aceptan espacios y guiones al tipearlo.
+    private static string? NormalizarImei(string? imei)
+        => string.IsNullOrWhiteSpace(imei)
+            ? null
+            : new string(imei.Where(c => c != ' ' && c != '-').ToArray());
+
+    private static bool ImeiInvalido(string? imei)
+        => imei is not null && (imei.Length != 15 || !imei.All(char.IsAsciiDigit));
+
+    private const string MensajeImeiInvalido = "El IMEI debe tener 15 dígitos";
 
     private static bool SinIdentificacion(params string?[] datos)
         => datos.All(string.IsNullOrWhiteSpace);
@@ -38,7 +49,7 @@ public class EquiposController(AppDbContext db) : ControllerBase
                 (e.Tipo != null && e.Tipo.ToLower().Contains(termino)) ||
                 (e.Marca != null && e.Marca.ToLower().Contains(termino)) ||
                 (e.Modelo != null && e.Modelo.ToLower().Contains(termino)) ||
-                (e.NumeroSerie != null && e.NumeroSerie.ToLower().Contains(termino)) ||
+                (e.Imei != null && e.Imei.ToLower().Contains(termino)) ||
                 (e.Cliente.Nombre + " " + e.Cliente.Apellido).ToLower().Contains(termino));
         }
 
@@ -50,7 +61,7 @@ public class EquiposController(AppDbContext db) : ControllerBase
                 e.Tipo,
                 e.Marca,
                 e.Modelo,
-                e.NumeroSerie,
+                e.Imei,
                 e.Descripcion,
                 e.Cliente.Nombre + " " + e.Cliente.Apellido,
                 db.OrdenesServicio
@@ -68,6 +79,43 @@ public class EquiposController(AppDbContext db) : ControllerBase
         return Ok(equipos);
     }
 
+    // Marcas ya cargadas en equipos (sugerencias del formulario).
+    [HttpGet("marcas")]
+    public async Task<IActionResult> Marcas()
+    {
+        var marcas = await db.Equipos.AsNoTracking()
+            .Where(e => e.Marca != null && e.Marca != "")
+            .Select(e => e.Marca!.Trim())
+            .Distinct()
+            .OrderBy(m => m)
+            .ToListAsync();
+
+        return Ok(marcas);
+    }
+
+    // Modelos ya cargados para una marca (sin distinguir mayúsculas).
+    // Sin marca devuelve todos los modelos.
+    [HttpGet("modelos")]
+    public async Task<IActionResult> Modelos([FromQuery] string? marca)
+    {
+        var query = db.Equipos.AsNoTracking()
+            .Where(e => e.Modelo != null && e.Modelo != "");
+
+        if (!string.IsNullOrWhiteSpace(marca))
+        {
+            var m = marca.Trim().ToLower();
+            query = query.Where(e => e.Marca != null && e.Marca.ToLower() == m);
+        }
+
+        var modelos = await query
+            .Select(e => e.Modelo!.Trim())
+            .Distinct()
+            .OrderBy(x => x)
+            .ToListAsync();
+
+        return Ok(modelos);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Obtener(int id)
     {
@@ -80,7 +128,7 @@ public class EquiposController(AppDbContext db) : ControllerBase
                 e.Tipo,
                 e.Marca,
                 e.Modelo,
-                e.NumeroSerie,
+                e.Imei,
                 e.Descripcion,
                 e.Cliente.Nombre + " " + e.Cliente.Apellido,
                 db.OrdenesServicio
@@ -104,7 +152,12 @@ public class EquiposController(AppDbContext db) : ControllerBase
         if (!clienteExiste)
             return BadRequest(new { mensaje = "El cliente indicado no existe" });
 
-        if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, request.NumeroSerie))
+        var imei = NormalizarImei(request.Imei);
+
+        if (ImeiInvalido(imei))
+            return BadRequest(new { mensaje = MensajeImeiInvalido });
+
+        if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, imei))
             return BadRequest(new { mensaje = MensajeSinIdentificacion });
 
         var equipo = new Equipo
@@ -113,7 +166,7 @@ public class EquiposController(AppDbContext db) : ControllerBase
             Tipo = request.Tipo,
             Marca = request.Marca,
             Modelo = request.Modelo,
-            NumeroSerie = request.NumeroSerie,
+            Imei = imei,
             Descripcion = request.Descripcion
         };
 
@@ -122,7 +175,7 @@ public class EquiposController(AppDbContext db) : ControllerBase
 
         var response = new EquipoResponseDto(
             equipo.Id, equipo.ClienteId, equipo.Tipo, equipo.Marca, equipo.Modelo,
-            equipo.NumeroSerie, equipo.Descripcion, "", null);
+            equipo.Imei, equipo.Descripcion, "", null);
 
         return CreatedAtAction(nameof(Obtener), new { id = equipo.Id }, response);
     }
@@ -140,14 +193,19 @@ public class EquiposController(AppDbContext db) : ControllerBase
         if (!clienteExiste)
             return BadRequest(new { mensaje = "El cliente indicado no existe" });
 
-        if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, request.NumeroSerie))
+        var imei = NormalizarImei(request.Imei);
+
+        if (ImeiInvalido(imei))
+            return BadRequest(new { mensaje = MensajeImeiInvalido });
+
+        if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, imei))
             return BadRequest(new { mensaje = MensajeSinIdentificacion });
 
         equipo.ClienteId = request.ClienteId;
         equipo.Tipo = request.Tipo;
         equipo.Marca = request.Marca;
         equipo.Modelo = request.Modelo;
-        equipo.NumeroSerie = request.NumeroSerie;
+        equipo.Imei = imei;
         equipo.Descripcion = request.Descripcion;
 
         await db.SaveChangesAsync();

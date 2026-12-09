@@ -44,14 +44,14 @@ INSERT INTO clientes (id, nombre, apellido, telefono, email, direccion, fecha_al
 -- ------------------------------------------------------------
 -- EQUIPOS
 -- ------------------------------------------------------------
-INSERT INTO equipos (id, cliente_id, tipo, marca, modelo, numero_serie, descripcion) VALUES
-(1, 1, 'Smartphone', 'Samsung', 'Galaxy A54', 'R58M1234567', 'Pantalla rota tras caída'),
-(2, 2, 'Notebook', 'Dell', 'Inspiron 15', 'DL99887766', 'No enciende'),
-(3, 3, 'Smartphone', 'Apple', 'iPhone 11', 'F17X9876543', 'Batería agotada'),
-(4, 4, 'Smartphone', 'Samsung', 'Galaxy S21', 'R58N5555111', 'No carga'),
-(5, 3, 'Notebook', 'Lenovo', 'IdeaPad 3', 'LN22334455', 'Se calienta y se apaga'),
-(6, 4, 'Tablet', 'Samsung', 'Tab A8', 'TB77889900', 'Sistema lento'),
-(7, 5, 'Notebook', 'HP', 'Pavilion 14', 'HP44556677', 'No conecta WiFi');
+INSERT INTO equipos (id, cliente_id, tipo, marca, modelo, imei, descripcion) VALUES
+(1, 1, 'Smartphone', 'Samsung', 'Galaxy A54', '356938035643809', 'Pantalla rota tras caída'),
+(2, 2, 'Notebook', 'Dell', 'Inspiron 15', '490154203237518', 'No enciende'),
+(3, 3, 'Smartphone', 'Apple', 'iPhone 11', '353918056789012', 'Batería agotada'),
+(4, 4, 'Smartphone', 'Samsung', 'Galaxy S21', '356938035643817', 'No carga'),
+(5, 3, 'Notebook', 'Lenovo', 'IdeaPad 3', '866254040123456', 'Se calienta y se apaga'),
+(6, 4, 'Tablet', 'Samsung', 'Tab A8', '351756061523999', 'Sistema lento'),
+(7, 5, 'Notebook', 'HP', 'Pavilion 14', '867530901234567', 'No conecta WiFi');
 
 -- ------------------------------------------------------------
 -- SERVICIOS
@@ -84,6 +84,14 @@ INSERT INTO repuestos (id, nombre, descripcion, precio, stock, activo, imagen_ur
 (10, 'Lector de tarjeta SD', 'Lector integrado', 2200, 10, true, 'https://htvbibkiuruugelayepw.supabase.co/storage/v1/object/public/StorageFix/imagenes/repuestos/9e8de0b2cda74e52a1a397d84afdaa74.jpg'),
 (11, 'Cooler notebook', 'Ventilador de repuesto', 3300, 7, true, 'https://htvbibkiuruugelayepw.supabase.co/storage/v1/object/public/StorageFix/imagenes/repuestos/eeb76e67949449a9ba5388ca3dc36d95.jpg'),
 (12, 'Webcam HD USB', 'Cámara externa 1080p', 4800, 9, true, 'https://htvbibkiuruugelayepw.supabase.co/storage/v1/object/public/StorageFix/imagenes/repuestos/835c2875a20745feaf32fd554d82915b.jpg');
+
+-- Marca de los repuestos (filtro en la pestaña Repuestos)
+UPDATE repuestos SET marca = CASE id
+  WHEN 1 THEN 'Samsung' WHEN 2 THEN 'Apple' WHEN 3 THEN 'Genérico'
+  WHEN 4 THEN 'Samsung' WHEN 5 THEN 'Dell' WHEN 6 THEN 'Kingston'
+  WHEN 7 THEN 'Kingston' WHEN 8 THEN 'Lenovo' WHEN 9 THEN 'HP'
+  WHEN 10 THEN 'Genérico' WHEN 11 THEN 'Genérico' WHEN 12 THEN 'Logitech' END;
+
 
 -- ------------------------------------------------------------
 -- ORDENES DE SERVICIO

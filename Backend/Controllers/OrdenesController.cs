@@ -44,7 +44,7 @@ public class OrdenesController(AppDbContext db) : ControllerBase
             query = query.Where(o =>
                 o.NumeroOrden.ToLower().Contains(termino) ||
                 (o.Equipo.Cliente.Nombre + " " + o.Equipo.Cliente.Apellido).ToLower().Contains(termino) ||
-                (o.Equipo.NumeroSerie != null && o.Equipo.NumeroSerie.ToLower().Contains(termino)));
+                (o.Equipo.Imei != null && o.Equipo.Imei.ToLower().Contains(termino)));
         }
 
         var ordenes = await query
@@ -241,6 +241,9 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (await db.Facturas.AnyAsync(f => f.OrdenId == id))
             return BadRequest(new { mensaje = "La orden tiene facturas asociadas y no se puede eliminar (podés cancelarla)" });
 
+        if (await db.Remitos.AnyAsync(r => r.OrdenId == id))
+            return BadRequest(new { mensaje = "La orden tiene remitos asociados y no se puede eliminar (podés cancelarla)" });
+
         RestaurarStock(orden);
         db.OrdenesServicio.Remove(orden);
         await db.SaveChangesAsync();
@@ -420,7 +423,7 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         o.Equipo?.Tipo,
         o.Equipo?.Marca,
         o.Equipo?.Modelo,
-        o.Equipo?.NumeroSerie,
+        o.Equipo?.Imei,
         o.Equipo?.ClienteId ?? 0,
         o.Equipo?.Cliente is null ? "" : $"{o.Equipo.Cliente.Nombre} {o.Equipo.Cliente.Apellido}",
         o.UsuarioId,

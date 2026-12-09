@@ -17,6 +17,7 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
     public async Task<IActionResult> Listar(
         [FromQuery] string? search,
         [FromQuery] bool? soloActivos,
+        [FromQuery] string? marca,
         [FromQuery] int? pagina = null,
         [FromQuery] int porPagina = Paginacion.PorDefecto)
     {
@@ -25,11 +26,18 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
         if (soloActivos == true)
             query = query.Where(r => r.Activo);
 
+        if (!string.IsNullOrWhiteSpace(marca))
+        {
+            var m = marca.Trim().ToLower();
+            query = query.Where(r => r.Marca != null && r.Marca.ToLower() == m);
+        }
+
         if (!string.IsNullOrWhiteSpace(search))
         {
             var termino = search.Trim().ToLower();
             query = query.Where(r =>
                 r.Nombre.ToLower().Contains(termino) ||
+                (r.Marca != null && r.Marca.ToLower().Contains(termino)) ||
                 (r.Descripcion != null && r.Descripcion.ToLower().Contains(termino)));
         }
 
@@ -42,6 +50,20 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
         var repuestos = await ordenados.ToListAsync();
 
         return Ok(repuestos);
+    }
+
+    // Marcas distintas cargadas (alimentan el filtro y las sugerencias del form).
+    [HttpGet("marcas")]
+    public async Task<IActionResult> Marcas()
+    {
+        var marcas = await db.Repuestos.AsNoTracking()
+            .Where(r => r.Marca != null && r.Marca != "")
+            .Select(r => r.Marca!)
+            .Distinct()
+            .OrderBy(m => m)
+            .ToListAsync();
+
+        return Ok(marcas);
     }
 
     [HttpGet("{id:int}")]
@@ -65,6 +87,7 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
         {
             Nombre = request.Nombre.Trim(),
             Descripcion = request.Descripcion,
+            Marca = string.IsNullOrWhiteSpace(request.Marca) ? null : request.Marca.Trim(),
             Precio = request.Precio,
             Stock = request.Stock,
             Activo = request.Activo,
@@ -92,6 +115,7 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
 
         repuesto.Nombre = request.Nombre.Trim();
         repuesto.Descripcion = request.Descripcion;
+        repuesto.Marca = string.IsNullOrWhiteSpace(request.Marca) ? null : request.Marca.Trim();
         repuesto.Precio = request.Precio;
         repuesto.Stock = request.Stock;
         repuesto.Activo = request.Activo;

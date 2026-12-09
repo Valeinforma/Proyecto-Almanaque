@@ -15,7 +15,8 @@
 //   <EquipoForm clientes={lista} clienteIdInicial={id} ... />
 // ============================================================
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
 import Autocompletar from '@/components/Autocompletar/Autocompletar';
@@ -48,7 +49,7 @@ function estadoInicial(inicial?: IEquipo, clienteIdInicial?: number) {
     tipo: inicial?.tipo ?? '',
     marca: inicial?.marca ?? '',
     modelo: inicial?.modelo ?? '',
-    numeroSerie: inicial?.numeroSerie ?? '',
+    imei: inicial?.imei ?? '',
     descripcion: inicial?.descripcion ?? '',
   };
 }
@@ -65,6 +66,33 @@ export default function EquipoForm({
   const [errorBackend, setErrorBackend] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
+  // Sugerencias: marcas ya cargadas y, al elegir marca, sus modelos.
+  const [marcas, setMarcas] = useState<string[]>([]);
+  const [modelos, setModelos] = useState<string[]>([]);
+
+  useEffect(() => {
+    let vigente = true;
+    api.get<string[]>('/equipos/marcas').then((l) => vigente && setMarcas(l)).catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  const marcaActual = campos.marca.trim();
+  useEffect(() => {
+    let vigente = true;
+    const espera = setTimeout(() => {
+      api
+        .get<string[]>(`/equipos/modelos?marca=${encodeURIComponent(marcaActual)}`)
+        .then((l) => vigente && setModelos(l))
+        .catch(() => vigente && setModelos([]));
+    }, 250);
+    return () => {
+      vigente = false;
+      clearTimeout(espera);
+    };
+  }, [marcaActual]);
+
   const cambiar = (campo: keyof typeof campos) => (valor: string) =>
     setCampos((c) => ({ ...c, [campo]: valor }));
 
@@ -77,8 +105,13 @@ export default function EquipoForm({
       setErrorLocal('Elegí el cliente dueño del equipo.');
       return;
     }
-    if (![campos.tipo, campos.marca, campos.modelo, campos.numeroSerie].some((v) => v.trim())) {
-      setErrorLocal('Completá al menos uno: tipo, marca, modelo o número de serie.');
+    if (![campos.tipo, campos.marca, campos.modelo, campos.imei].some((v) => v.trim())) {
+      setErrorLocal('Completá al menos uno: tipo, marca, modelo o IMEI.');
+      return;
+    }
+    const imeiLimpio = campos.imei.replace(/[\s-]/g, '');
+    if (imeiLimpio && !/^\d{15}$/.test(imeiLimpio)) {
+      setErrorLocal('El IMEI debe tener 15 dígitos.');
       return;
     }
 
@@ -91,7 +124,7 @@ export default function EquipoForm({
       tipo: campos.tipo.trim() || null,
       marca: campos.marca.trim() || null,
       modelo: campos.modelo.trim() || null,
-      numeroSerie: campos.numeroSerie.trim() || null,
+      imei: campos.imei.replace(/[\s-]/g, '') || null,
       descripcion: campos.descripcion.trim() || null,
     };
 
@@ -136,6 +169,8 @@ export default function EquipoForm({
           valor={campos.marca}
           onChange={cambiar('marca')}
           placeholder="Lenovo"
+          list="equipo-marcas"
+          autoComplete="off"
           disabled={enviando}
         />
         <Input
@@ -144,16 +179,29 @@ export default function EquipoForm({
           valor={campos.modelo}
           onChange={cambiar('modelo')}
           placeholder="IdeaPad 3"
+          list="equipo-modelos"
+          autoComplete="off"
           disabled={enviando}
         />
+        <datalist id="equipo-marcas">
+          {marcas.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
+        <datalist id="equipo-modelos">
+          {modelos.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
       </div>
 
       <Input
-        label="Número de serie"
-        maxLength={100}
-        valor={campos.numeroSerie}
-        onChange={cambiar('numeroSerie')}
-        placeholder="PF3X9K2L"
+        label="IMEI"
+        maxLength={20}
+        inputMode="numeric"
+        valor={campos.imei}
+        onChange={cambiar('imei')}
+        placeholder="356938035643809 (15 dígitos)"
         disabled={enviando}
       />
 

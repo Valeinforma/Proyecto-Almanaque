@@ -28,6 +28,8 @@ import {
   UserCog,
   Receipt,
   Wallet,
+  Truck,
+  TrendingUp,
   Settings,
   LogOut,
 } from 'lucide-react';
@@ -75,6 +77,7 @@ const MENU: GrupoMenu[] = [
     titulo: 'Facturación',
     items: [
       { href: '/facturacion', label: 'Facturación', icono: Receipt, parte: 8, roles: ['Admin', 'Recepcion'] },
+      { href: '/remitos', label: 'Remitos', icono: Truck, parte: 8 },
       { href: '/caja', label: 'Caja', icono: Wallet, parte: 8, roles: ['Admin', 'Recepcion'] },
     ],
   },
@@ -84,6 +87,7 @@ const MENU: GrupoMenu[] = [
       { href: '/servicios', label: 'Servicios', icono: Wrench, parte: 6 },
       // Repuestos es Admin/Tecnico hasta en el GET (inventory).
       { href: '/repuestos', label: 'Repuestos', icono: Package, parte: 6, roles: ['Admin', 'Tecnico'] },
+      { href: '/precios', label: 'Ajuste de precios', icono: TrendingUp, parte: 6, roles: ['Admin'] },
     ],
   },
   {

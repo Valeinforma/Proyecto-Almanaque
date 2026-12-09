@@ -16,10 +16,11 @@
 //   const { repuestosVisibles, setRepuestoAEditar } = useRepuestos();
 // ============================================================
 
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import useRepuestosApi from '@/hooks/useRepuestosApi';
 import useListaPaginada, { type ListaPaginada } from '@/hooks/useListaPaginada';
+import { api } from '@/lib/api';
 import { tieneRol } from '@/lib/auth';
 import type { IRepuesto, IRepuestoInput } from '@/interfaces/IRepuesto';
 
@@ -33,6 +34,10 @@ interface RepuestosContextValue {
   // búsqueda
   busqueda: string;
   setBusqueda: (texto: string) => void;
+  // filtro por marca ('' = todas)
+  marca: string;
+  setMarca: (marca: string) => void;
+  marcas: string[];
   repuestosVisibles: IRepuesto[];
   lista: ListaPaginada<IRepuesto>;
   // modales (null = cerrado)
@@ -55,7 +60,20 @@ export function RepuestosProvider({ children }: { children: ReactNode }) {
 
   const { editarRepuesto, eliminarRepuesto } = useRepuestosApi({ autoCargar: false });
   // Solo la página visible; la búsqueda la resuelve el backend.
-  const lista = useListaPaginada<IRepuesto>('/repuestos', { activo: acceso });
+  const [marca, setMarca] = useState('');
+  const [marcas, setMarcas] = useState<string[]>([]);
+  const lista = useListaPaginada<IRepuesto>('/repuestos', { activo: acceso, filtros: { marca } });
+
+  // Marcas para el filtro; se refrescan al recargar la lista (alta/edición).
+  const { datos } = lista;
+  useEffect(() => {
+    if (!acceso) return;
+    let vigente = true;
+    api.get<string[]>('/repuestos/marcas').then((l) => vigente && setMarcas(l)).catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [acceso, datos]);
 
   const [repuestoAEditar, setRepuestoAEditar] = useState<IRepuesto | null>(null);
   const [repuestoAEliminar, setRepuestoSeleccion] = useState<IRepuesto | null>(null);
@@ -93,6 +111,9 @@ export function RepuestosProvider({ children }: { children: ReactNode }) {
     recargar: lista.recargar,
     busqueda: lista.busqueda,
     setBusqueda: lista.setBusqueda,
+    marca,
+    setMarca,
+    marcas,
     repuestosVisibles: lista.items,
     lista,
     repuestoAEditar,

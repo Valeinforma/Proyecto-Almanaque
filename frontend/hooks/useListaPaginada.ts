@@ -24,22 +24,31 @@ interface Resultado<T> {
   error: string | null;
 }
 
-export default function useListaPaginada<T>(ruta: string, { activo = true } = {}) {
+interface Opciones {
+  activo?: boolean;
+  /** Filtros extra de la consulta (ej. { marca: 'Samsung' }); los vacíos se omiten. */
+  filtros?: Record<string, string>;
+}
+
+export default function useListaPaginada<T>(ruta: string, { activo = true, filtros }: Opciones = {}) {
   const [busqueda, setBusqueda] = useState('');
-  const [consulta, setConsulta] = useState({ termino: '', pagina: 1 });
+  const [consulta, setConsulta] = useState({ termino: '', pagina: 1, filtros: '{}' });
   const [intento, setIntento] = useState(0);
   const [resultado, setResultado] = useState<Resultado<T> | null>(null);
-  const { termino, pagina } = consulta;
-  const pedido = JSON.stringify([ruta, termino, pagina, intento]);
+  const filtrosClave = JSON.stringify(filtros ?? {});
+  const { termino } = consulta;
+  // Cambiar un filtro vuelve a la primera página.
+  const pagina = consulta.filtros === filtrosClave ? consulta.pagina : 1;
+  const pedido = JSON.stringify([ruta, termino, pagina, intento, filtrosClave]);
 
   useEffect(() => {
     const nuevo = busqueda.trim();
     if (nuevo === termino) return;
 
     // Una búsqueda distinta arranca desde la primera página.
-    const espera = setTimeout(() => setConsulta({ termino: nuevo, pagina: 1 }), DEMORA_BUSQUEDA_MS);
+    const espera = setTimeout(() => setConsulta({ termino: nuevo, pagina: 1, filtros: filtrosClave }), DEMORA_BUSQUEDA_MS);
     return () => clearTimeout(espera);
-  }, [busqueda, termino]);
+  }, [busqueda, termino, filtrosClave]);
 
   useEffect(() => {
     if (!activo) return;
@@ -50,6 +59,9 @@ export default function useListaPaginada<T>(ruta: string, { activo = true } = {}
       porPagina: String(POR_PAGINA),
     });
     if (termino) parametros.set('search', termino);
+    for (const [k, v] of Object.entries(JSON.parse(filtrosClave) as Record<string, string>)) {
+      if (v) parametros.set(k, v);
+    }
 
     api
       .get<IPagina<T>>(`${ruta}?${parametros}`)
@@ -65,12 +77,12 @@ export default function useListaPaginada<T>(ruta: string, { activo = true } = {}
     return () => {
       vigente = false;
     };
-  }, [activo, ruta, termino, pagina, pedido]);
+  }, [activo, ruta, termino, pagina, pedido, filtrosClave]);
 
   const datos = resultado?.datos ?? null;
   const pendiente = activo && resultado?.pedido !== pedido;
 
-  const irAPagina = useCallback((n: number) => setConsulta((c) => ({ ...c, pagina: n })), []);
+  const irAPagina = useCallback((n: number) => setConsulta((c) => ({ ...c, pagina: n, filtros: filtrosClave })), [filtrosClave]);
   const recargar = useCallback(() => setIntento((n) => n + 1), []);
 
   return {

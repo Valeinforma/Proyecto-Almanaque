@@ -72,7 +72,7 @@ export default function ModalEquipos({ cliente, onCerrar }: ModalEquiposProps) {
                     'Equipo sin detalle'}
                 </p>
                 <p className="truncate font-mono text-xs text-texto-2">
-                  N° serie: {equipo.numeroSerie ?? '—'}
+                  IMEI: {equipo.imei ?? '—'}
                 </p>
               </div>
               {equipo.ordenEstado && <EstadoBadge estado={equipo.ordenEstado} />}

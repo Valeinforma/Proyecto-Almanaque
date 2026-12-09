@@ -14,6 +14,7 @@ export interface IRepuesto {
   id: number;
   nombre: string;
   descripcion: string | null;
+  marca: string | null;
   precio: number;
   stock: number;
   activo: boolean;
@@ -24,6 +25,7 @@ export interface IRepuesto {
 export interface IRepuestoInput {
   nombre: string;
   descripcion?: string | null;
+  marca?: string | null;
   precio: number;
   stock: number;
   activo: boolean;

@@ -34,7 +34,7 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 
 ### Architecture
 
-- **Controllers** (12): `AuthController`, `ClientesController`, `EquiposController`, `OrdenesController`, `ServiciosController`, `RepuestosController`, `UsuariosController`, `DashboardController`, `CatalogoPublicoController`, `ArchivoController`, `FacturasController`, `CajaController`
+- **Controllers** (14): `RemitosController`, `PreciosController`, `AuthController`, `ClientesController`, `EquiposController`, `OrdenesController`, `ServiciosController`, `RepuestosController`, `UsuariosController`, `DashboardController`, `CatalogoPublicoController`, `ArchivoController`, `FacturasController`, `CajaController`
 - `Models/` — 14 archivos: `Usuario`, `Cliente`, `Equipo`, `OrdenServicio`, `Servicio`, `Repuesto`, `OrdenDetalle`, `OrdenRepuestoDetalle`, `EstadoOrden` (enum), `Roles` (constantes), `Caja`, `MovimientoCaja`, `Factura` (+ `FacturaItem`, `FacturaPago`), `FacturacionEnums` (`MetodoPago`, `TipoMovimientoCaja`, `EstadoCaja`, `TipoFactura`, `EstadoFactura`, `TipoItemFactura`)
 - `Dtos/` — 9 archivos: Auth, Cliente, Equipo, Orden, Catalogo, Usuario, Dashboard, Factura, Caja
 - `Services/` — `AuthService` (login + registro + BCrypt), `FirebaseAuthService` (verificación de ID tokens de Google), `ImagenesCatalogo` (imagen obligatoria y borrado seguro de fotos), `TokenService` + `TokenAuthenticationHandler` (sesión por token firmado), `CuentasIniciales`, `Numeracion`, `SupabaseStorageService` (subida de imágenes), `CajaCalculos` (arqueo / caja abierta, compartido por Caja y Facturas)
@@ -70,12 +70,14 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 |-------|-------|------------------|
 | Auth | POST `/api/auth/login` (público), POST `/api/auth/registro` (público), POST `/api/auth/google` (público, ID token de Firebase), GET `/api/auth/me`, PUT `/api/auth/password` (cada usuario cambia la suya, pide la actual) | cualquiera autenticado |
 | Clientes | GET/POST/PUT/DELETE `/api/clientes` | Admin, Tecnico, Recepcion |
-| Equipos | GET/POST/PUT/DELETE `/api/equipos` | Admin, Tecnico, Recepcion |
+| Equipos | GET/POST/PUT/DELETE `/api/equipos`, GET `/api/equipos/marcas`, GET `/api/equipos/modelos?marca=` (sugerencias; el IMEI es opcional, 15 dígitos) | Admin, Tecnico, Recepcion |
 | Órdenes | GET/POST/PUT/DELETE `/api/ordenes`, PUT `/api/ordenes/{id}/estado`, GET `/api/ordenes/tecnicos` (técnicos activos asignables) | Admin, Tecnico, Recepcion (Recepcion no puede agregar, quitar ni cambiar repuestos: 403) |
 | Facturas | GET `/api/facturas` (filtros `estado`, `search`, `desde`, `hasta`), GET `/api/facturas/{id}`, GET `/api/facturas/pendientes` (órdenes presupuestadas sin factura), POST `/api/facturas`, POST `/api/facturas/{id}/anular` (solo Admin) | Admin, Recepcion |
 | Caja | GET `/api/caja/actual` (204 si no hay abierta), GET `/api/caja` (historial paginado: `estado`, `desde`, `hasta`, `pagina`, `porPagina`), GET `/api/caja/{id}` (resumen), GET `/api/caja/{id}/movimientos` (paginado, de a 8), POST `/api/caja/abrir`, POST `/api/caja/cerrar` (arqueo), POST `/api/caja/movimientos` (ingreso/egreso manual) | Admin, Recepcion |
+| Remitos | GET `/api/remitos` (filtros `estado`, `search`, `desde`, `hasta`, `pagina`), GET `/api/remitos/{id}`, GET `/api/remitos/pendientes`, POST `/api/remitos` (comprobante de entrega: sin pagos ni caja), POST `/api/remitos/{id}/anular` (solo Admin) | Admin, Tecnico, Recepcion |
+| Precios | POST `/api/precios/ajuste/vista-previa` y POST `/api/precios/ajuste` (ajuste masivo por % o monto, filtro por marca de repuesto) | Admin |
 | Servicios | GET `/api/servicios` (todos; con `pagina` devuelve una página), POST/PUT/DELETE | escritura: Admin, Tecnico |
-| Repuestos | GET/POST/PUT/DELETE `/api/repuestos` | Admin, Tecnico |
+| Repuestos | GET/POST/PUT/DELETE `/api/repuestos` (filtro `marca`; campo `marca`), GET `/api/repuestos/marcas` | Admin, Tecnico |
 | Usuarios | GET/POST/PUT/DELETE `/api/usuarios` | Admin |
 | Dashboard | GET `/api/dashboard/resumen` | cualquiera autenticado (`ingresosEstimados` viene `null` para Tecnico) |
 | Catálogo público | GET `/api/publico/catalogo` | **público** (sin sesión): servicios activos + repuestos activos con stock, mínimos campos (vitrina de la landing `/`), incluye `imagenUrl` |

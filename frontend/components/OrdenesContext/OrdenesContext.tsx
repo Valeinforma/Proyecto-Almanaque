@@ -62,7 +62,7 @@ export function OrdenesProvider({ children }: { children: ReactNode }) {
   const [ordenAEliminar, setOrdenAEliminar] = useState<IOrden | null>(null);
 
   // Filtro doble en cliente: estado del chip + texto libre
-  // (n° de orden, cliente, serie/tipo/marca del equipo).
+  // (n° de orden, cliente, IMEI/tipo/marca del equipo).
   const t = busqueda.trim().toLowerCase();
   const ordenesVisibles = ordenes.filter((o) => {
     if (filtro !== 'Todos' && o.estado !== filtro) return false;
@@ -70,7 +70,7 @@ export function OrdenesProvider({ children }: { children: ReactNode }) {
     return (
       o.numeroOrden.toLowerCase().includes(t) ||
       o.clienteNombre.toLowerCase().includes(t) ||
-      (o.equipoNumeroSerie ?? '').toLowerCase().includes(t) ||
+      (o.equipoImei ?? '').toLowerCase().includes(t) ||
       (o.equipoTipo ?? '').toLowerCase().includes(t) ||
       (o.equipoMarca ?? '').toLowerCase().includes(t)
     );

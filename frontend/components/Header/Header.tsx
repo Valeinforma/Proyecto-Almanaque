@@ -25,6 +25,8 @@ const TITULOS: Record<string, string> = {
   '/repuestos': 'Repuestos',
   '/usuarios': 'Usuarios',
   '/facturacion': 'Facturación',
+  '/remitos': 'Remitos',
+  '/precios': 'Ajuste de precios',
   '/caja': 'Caja',
   '/configuracion': 'Configuración',
 };

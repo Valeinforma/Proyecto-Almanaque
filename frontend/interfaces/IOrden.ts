@@ -49,7 +49,7 @@ export interface IOrden {
   equipoTipo: string | null;
   equipoMarca: string | null;
   equipoModelo: string | null;
-  equipoNumeroSerie: string | null;
+  equipoImei: string | null;
   clienteId: number;
   clienteNombre: string;
   usuarioId: number;

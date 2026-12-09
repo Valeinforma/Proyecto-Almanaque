@@ -14,12 +14,12 @@
 //   <RepuestoForm inicial={repuesto} ... />
 // ============================================================
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
 import TextArea from '@/components/TextArea/TextArea';
 import CampoImagen from '@/components/CampoImagen/CampoImagen';
-import { subirImagen } from '@/lib/api';
+import { api, subirImagen } from '@/lib/api';
 import type { IRepuesto, IRepuestoInput } from '@/interfaces/IRepuesto';
 
 interface RepuestoFormProps {
@@ -31,6 +31,8 @@ interface RepuestoFormProps {
 export default function RepuestoForm({ inicial, onGuardar, onCancelar }: RepuestoFormProps) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
+  const [marca, setMarca] = useState(inicial?.marca ?? '');
+  const [marcas, setMarcas] = useState<string[]>([]);
   const [precio, setPrecio] = useState(inicial ? String(inicial.precio) : '');
   const [stock, setStock] = useState(inicial ? String(inicial.stock) : '0');
   const [activo, setActivo] = useState(inicial?.activo ?? true);
@@ -42,6 +44,15 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const [errorBackend, setErrorBackend] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  // Sugerencias: marcas ya cargadas en otros repuestos.
+  useEffect(() => {
+    let vigente = true;
+    api.get<string[]>('/repuestos/marcas').then((l) => vigente && setMarcas(l)).catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   async function alEnviar(e: React.FormEvent) {
     e.preventDefault();
@@ -90,6 +101,7 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
     const datos: IRepuestoInput = {
       nombre: nombre.trim(),
       descripcion: descripcion.trim() || null,
+      marca: marca.trim() || null,
       precio: precioNum,
       stock: stockNum,
       activo,
@@ -114,6 +126,22 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
         placeholder="Batería Lenovo"
         disabled={enviando}
       />
+
+      <Input
+        label="Marca"
+        maxLength={100}
+        valor={marca}
+        onChange={setMarca}
+        placeholder="Samsung, Apple, Genérico…"
+        list="repuesto-marcas"
+        autoComplete="off"
+        disabled={enviando}
+      />
+      <datalist id="repuesto-marcas">
+        {marcas.map((m) => (
+          <option key={m} value={m} />
+        ))}
+      </datalist>
 
       <TextArea
         label="Descripción"

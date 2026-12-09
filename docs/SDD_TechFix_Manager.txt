@@ -140,7 +140,7 @@ Cada equipo mostrará:
 - Tipo
 - Marca
 - Modelo
-- Número de serie
+- IMEI
 - Cliente
 - Problema informado
 - Estado de la orden relacionada

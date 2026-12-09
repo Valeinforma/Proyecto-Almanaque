@@ -17,8 +17,8 @@ public record EquipoCreateDto
     [MaxLength(100, ErrorMessage = "El modelo no puede superar los 100 caracteres")]
     public string? Modelo { get; init; }
 
-    [MaxLength(100, ErrorMessage = "El número de serie no puede superar los 100 caracteres")]
-    public string? NumeroSerie { get; init; }
+    [MaxLength(100, ErrorMessage = "El IMEI no puede superar los 100 caracteres")]
+    public string? Imei { get; init; }
 
     [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1.000 caracteres")]
     public string? Descripcion { get; init; }
@@ -39,8 +39,8 @@ public record EquipoUpdateDto
     [MaxLength(100, ErrorMessage = "El modelo no puede superar los 100 caracteres")]
     public string? Modelo { get; init; }
 
-    [MaxLength(100, ErrorMessage = "El número de serie no puede superar los 100 caracteres")]
-    public string? NumeroSerie { get; init; }
+    [MaxLength(100, ErrorMessage = "El IMEI no puede superar los 100 caracteres")]
+    public string? Imei { get; init; }
 
     [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1.000 caracteres")]
     public string? Descripcion { get; init; }
@@ -52,7 +52,7 @@ public record EquipoResponseDto(
     string? Tipo,
     string? Marca,
     string? Modelo,
-    string? NumeroSerie,
+    string? Imei,
     string? Descripcion,
     string ClienteNombre,
     string? OrdenEstado);

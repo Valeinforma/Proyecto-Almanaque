@@ -88,7 +88,7 @@ public record OrdenResponseDto(
     string? EquipoTipo,
     string? EquipoMarca,
     string? EquipoModelo,
-    string? EquipoNumeroSerie,
+    string? EquipoImei,
     int ClienteId,
     string ClienteNombre,
     int UsuarioId,

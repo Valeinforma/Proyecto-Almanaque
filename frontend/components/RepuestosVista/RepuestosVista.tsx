@@ -18,6 +18,7 @@ import Button from '@/components/Button/Button';
 import Modal from '@/components/Modal/Modal';
 import { Badge } from '@/components/Badge/Badge';
 import RepuestoForm from '@/components/RepuestoForm/RepuestoForm';
+import Autocompletar from '@/components/Autocompletar/Autocompletar';
 import Buscador from '@/components/Buscador/Buscador';
 import Cargando from '@/components/Cargando/Cargando';
 import ErrorCarga from '@/components/ErrorCarga/ErrorCarga';
@@ -25,6 +26,8 @@ import ListaVacia from '@/components/ListaVacia/ListaVacia';
 import PieLista from '@/components/PieLista/PieLista';
 import { useRepuestos } from '@/components/RepuestosContext/RepuestosContext';
 import { formatearPesos } from '@/lib/formato';
+
+const TODAS = '__todas__';
 
 export default function RepuestosVista() {
   const {
@@ -34,6 +37,9 @@ export default function RepuestosVista() {
     recargar,
     busqueda,
     setBusqueda,
+    marca,
+    setMarca,
+    marcas,
     repuestosVisibles,
     lista,
     repuestoAEditar,
@@ -78,7 +84,22 @@ export default function RepuestosVista() {
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar repuesto…" />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar repuesto…" />
+          <div className="sm:w-72">
+            <Autocompletar
+              label="Marca"
+              valor={marca}
+              onChange={(v) => setMarca(v === TODAS ? '' : v)}
+              placeholder="Todas las marcas"
+              textoSinResultados="Ninguna marca coincide."
+              opciones={[
+                { valor: TODAS, texto: 'Todas las marcas' },
+                ...marcas.map((m) => ({ valor: m, texto: m })),
+              ]}
+            />
+          </div>
+        </div>
 
         <Link href="/repuestos/nuevo">
           <Button>
@@ -91,8 +112,8 @@ export default function RepuestosVista() {
       {!lista.actualizando && repuestosVisibles.length === 0 && (
         <ListaVacia
           texto={
-            busqueda
-              ? `No hay repuestos que coincidan con "${busqueda}".`
+            busqueda || marca
+              ? `No hay repuestos que coincidan con ${marca ? `la marca ${marca}` : `"${busqueda}"`}.`
               : 'El inventario está vacío.'
           }
         />
@@ -106,6 +127,7 @@ export default function RepuestosVista() {
           >
             <div className="flex items-start justify-between gap-2">
               <h3 className="min-w-0 truncate font-semibold text-texto">{repuesto.nombre}</h3>
+              {repuesto.marca && <Badge tono="primario">{repuesto.marca}</Badge>}
               <Badge tono={repuesto.activo ? 'exito' : 'neutro'}>
                 {repuesto.activo ? 'Activo' : 'Inactivo'}
               </Badge>

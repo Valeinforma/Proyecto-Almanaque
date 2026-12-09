@@ -168,8 +168,8 @@ export default function OrdenDetalleVista() {
             <p className="mt-1 text-sm text-texto-2">
               {orden.clienteNombre} ·{' '}
               <span className="text-texto">{equipoTitulo || 'Equipo sin detalle'}</span>
-              {orden.equipoNumeroSerie && (
-                <span className="font-mono" title="Número de serie del equipo"> · N° serie {orden.equipoNumeroSerie}</span>
+              {orden.equipoImei && (
+                <span className="font-mono" title="IMEI del equipo"> · IMEI {orden.equipoImei}</span>
               )}
             </p>
           </div>

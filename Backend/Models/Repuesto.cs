@@ -19,6 +19,10 @@ public class Repuesto
     [Column("descripcion")]
     public string? Descripcion { get; set; }
 
+    [MaxLength(100)]
+    [Column("marca")]
+    public string? Marca { get; set; }
+
     [Column("precio")]
     public decimal Precio { get; set; }
 
