@@ -25,7 +25,9 @@ import {
   LockOpen,
 } from 'lucide-react';
 import Button from '@/components/Button/Button';
+import CampoDinero from '@/components/CampoDinero/CampoDinero';
 import Input from '@/components/Input/Input';
+import { MENSAJE_MONTO_INVALIDO, parsearMonto } from '@/lib/dinero';
 import Modal from '@/components/Modal/Modal';
 import Select from '@/components/Select/Select';
 import TextArea from '@/components/TextArea/TextArea';
@@ -478,6 +480,9 @@ function FilaMovimiento({ m }: { m: IMovimientoCaja }) {
 
 // ---------- formularios ----------
 
+// Mismo tope que valida el backend.
+const MONTO_MAXIMO = 999999999;
+
 function AbrirCaja({
   onAbrir,
 }: {
@@ -490,9 +495,13 @@ function AbrirCaja({
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    const monto = Number(saldo || 0);
-    if (!(monto >= 0)) {
-      setError('El saldo inicial no puede ser negativo.');
+    const monto = saldo.trim() ? parsearMonto(saldo) : 0;
+    if (monto === null) {
+      setError(MENSAJE_MONTO_INVALIDO);
+      return;
+    }
+    if (monto < 0 || monto > MONTO_MAXIMO) {
+      setError('El saldo inicial debe estar entre 0 y 999.999.999.');
       return;
     }
     setEnviando(true);
@@ -517,14 +526,10 @@ function AbrirCaja({
         </div>
       </div>
       <form onSubmit={enviar} className="flex flex-col gap-4">
-        <Input
-          type="number"
+        <CampoDinero
           label="Efectivo inicial en el cajón ($)"
-          max={999999999}
           valor={saldo}
           onChange={setSaldo}
-          min={0}
-          step="0.01"
           placeholder="0"
           disabled={enviando}
           autoFocus
@@ -567,8 +572,13 @@ function MovimientoForm({
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    if (!(Number(monto) > 0)) {
-      setError('El monto debe ser mayor a 0.');
+    const importe = parsearMonto(monto);
+    if (importe === null) {
+      setError(MENSAJE_MONTO_INVALIDO);
+      return;
+    }
+    if (importe <= 0 || importe > MONTO_MAXIMO) {
+      setError('El monto debe ser mayor a 0 y como máximo 999.999.999.');
       return;
     }
     if (!descripcion.trim()) {
@@ -581,7 +591,7 @@ function MovimientoForm({
       await onGuardar({
         tipo,
         metodoPago: metodo,
-        monto: Number(monto),
+        monto: importe,
         descripcion: descripcion.trim(),
       });
     } catch (err) {
@@ -611,14 +621,10 @@ function MovimientoForm({
           disabled={enviando}
         />
       </div>
-      <Input
-        type="number"
+      <CampoDinero
         label="Monto ($) *"
-        max={999999999}
         valor={monto}
         onChange={setMonto}
-        min={0}
-        step="0.01"
         disabled={enviando}
       />
       <Input
@@ -660,18 +666,28 @@ function CerrarCajaForm({
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const diferencia = contado === '' ? null : Math.round((Number(contado) - esperado) * 100) / 100;
+  const contadoNum = parsearMonto(contado);
+  const diferencia =
+    contadoNum === null ? null : Math.round((contadoNum - esperado) * 100) / 100;
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    if (contado === '' || !(Number(contado) >= 0)) {
+    if (!contado.trim()) {
       setError('Ingresá el efectivo que contaste en el cajón.');
+      return;
+    }
+    if (contadoNum === null) {
+      setError(MENSAJE_MONTO_INVALIDO);
+      return;
+    }
+    if (contadoNum < 0 || contadoNum > MONTO_MAXIMO) {
+      setError('El efectivo contado debe estar entre 0 y 999.999.999.');
       return;
     }
     setEnviando(true);
     setError(null);
     try {
-      await onCerrar(Number(contado), obs.trim() || null);
+      await onCerrar(contadoNum, obs.trim() || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo cerrar la caja');
       setEnviando(false);
@@ -684,14 +700,11 @@ function CerrarCajaForm({
         Contá el efectivo del cajón. Según los movimientos debería haber{' '}
         <strong className="text-texto">{formatearPesos(esperado)}</strong>.
       </p>
-      <Input
-        type="number"
+      <CampoDinero
         label="Efectivo contado ($) *"
-        max={999999999}
         valor={contado}
         onChange={setContado}
-        min={0}
-        step="0.01"
+        placeholder="27.500"
         disabled={enviando}
         autoFocus
       />

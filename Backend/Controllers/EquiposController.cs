@@ -5,6 +5,7 @@ using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Backend.Controllers;
 
@@ -26,6 +27,39 @@ public class EquiposController(AppDbContext db) : ControllerBase
         => imei is not null && (imei.Length != 15 || !imei.All(char.IsAsciiDigit));
 
     private const string MensajeImeiInvalido = "El IMEI debe tener 15 dígitos";
+
+    private const string MensajeImeiRepetido = "Ese IMEI ya está cargado en otro equipo";
+
+    // Mensaje que dice en qué equipo está el IMEI; null si está libre.
+    private async Task<string?> ImeiRepetidoAsync(string? imei, int? equipoId = null)
+    {
+        if (imei is null)
+            return null;
+
+        var otro = await db.Equipos
+            .AsNoTracking()
+            .Where(e => e.Imei == imei && e.Id != equipoId)
+            .Select(e => new
+            {
+                Equipo = ((e.Marca ?? "") + " " + (e.Modelo ?? "")).Trim(),
+                Cliente = e.Cliente.Nombre + " " + e.Cliente.Apellido
+            })
+            .FirstOrDefaultAsync();
+
+        if (otro is null)
+            return null;
+
+        var nombre = otro.Equipo.Length > 0 ? otro.Equipo : "un equipo";
+        return $"Ese IMEI ya está cargado en {nombre} de {otro.Cliente}";
+    }
+
+    // El índice único frena también dos altas simultáneas.
+    private static bool EsImeiDuplicado(DbUpdateException ex)
+        => ex.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ix_equipos_imei"
+        };
 
     private static bool SinIdentificacion(params string?[] datos)
         => datos.All(string.IsNullOrWhiteSpace);
@@ -160,18 +194,29 @@ public class EquiposController(AppDbContext db) : ControllerBase
         if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, imei))
             return BadRequest(new { mensaje = MensajeSinIdentificacion });
 
+        if (await ImeiRepetidoAsync(imei) is { } repetido)
+            return Conflict(new { mensaje = repetido });
+
         var equipo = new Equipo
         {
             ClienteId = request.ClienteId,
-            Tipo = request.Tipo,
-            Marca = request.Marca,
-            Modelo = request.Modelo,
+            Tipo = Validaciones.Limpiar(request.Tipo),
+            Marca = Validaciones.Limpiar(request.Marca),
+            Modelo = Validaciones.Limpiar(request.Modelo),
             Imei = imei,
-            Descripcion = request.Descripcion
+            Descripcion = Validaciones.Limpiar(request.Descripcion)
         };
 
         db.Equipos.Add(equipo);
-        await db.SaveChangesAsync();
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (EsImeiDuplicado(ex))
+        {
+            return Conflict(new { mensaje = MensajeImeiRepetido });
+        }
 
         var response = new EquipoResponseDto(
             equipo.Id, equipo.ClienteId, equipo.Tipo, equipo.Marca, equipo.Modelo,
@@ -201,14 +246,24 @@ public class EquiposController(AppDbContext db) : ControllerBase
         if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, imei))
             return BadRequest(new { mensaje = MensajeSinIdentificacion });
 
-        equipo.ClienteId = request.ClienteId;
-        equipo.Tipo = request.Tipo;
-        equipo.Marca = request.Marca;
-        equipo.Modelo = request.Modelo;
-        equipo.Imei = imei;
-        equipo.Descripcion = request.Descripcion;
+        if (await ImeiRepetidoAsync(imei, id) is { } repetido)
+            return Conflict(new { mensaje = repetido });
 
-        await db.SaveChangesAsync();
+        equipo.ClienteId = request.ClienteId;
+        equipo.Tipo = Validaciones.Limpiar(request.Tipo);
+        equipo.Marca = Validaciones.Limpiar(request.Marca);
+        equipo.Modelo = Validaciones.Limpiar(request.Modelo);
+        equipo.Imei = imei;
+        equipo.Descripcion = Validaciones.Limpiar(request.Descripcion);
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (EsImeiDuplicado(ex))
+        {
+            return Conflict(new { mensaje = MensajeImeiRepetido });
+        }
 
         return Ok(new { mensaje = "Equipo actualizado" });
     }

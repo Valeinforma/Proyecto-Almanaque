@@ -76,7 +76,7 @@ public class RemitosController(AppDbContext db) : ControllerBase
             : Ok(Mapear(remito));
     }
 
-    // Órdenes con líneas (o costo) y sin remito vigente, salvo canceladas.
+    // Órdenes terminadas, con líneas (o costo) y sin remito vigente.
     [HttpGet("pendientes")]
     public async Task<IActionResult> Pendientes()
     {
@@ -86,7 +86,7 @@ public class RemitosController(AppDbContext db) : ControllerBase
 
         var ordenes = await db.OrdenesServicio
             .AsNoTracking()
-            .Where(o => o.Estado != EstadoOrden.Cancelado
+            .Where(o => FacturasController.EstadosFacturables.Contains(o.Estado)
                 && !conRemito.Contains(o.Id)
                 && (o.Costo > 0 || o.DetallesServicios.Any() || o.DetallesRepuestos.Any()))
             .OrderByDescending(o => o.Id)
@@ -116,8 +116,11 @@ public class RemitosController(AppDbContext db) : ControllerBase
         if (orden is null)
             return BadRequest(new { mensaje = "La orden indicada no existe" });
 
-        if (orden.Estado == EstadoOrden.Cancelado)
-            return BadRequest(new { mensaje = "No se puede emitir un remito de una orden cancelada" });
+        if (!FacturasController.EstadosFacturables.Contains(orden.Estado))
+            return BadRequest(new
+            {
+                mensaje = $"La orden está en estado '{orden.Estado}': solo se emiten remitos de órdenes en estado Listo o Entregado"
+            });
 
         if (await db.Remitos.AnyAsync(r => r.OrdenId == orden.Id && r.Estado == EstadoRemito.Emitido))
             return BadRequest(new { mensaje = $"La orden {orden.NumeroOrden} ya tiene un remito emitido" });

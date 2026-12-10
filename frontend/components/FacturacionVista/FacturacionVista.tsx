@@ -4,8 +4,8 @@
 // components/FacturacionVista/FacturacionVista.tsx — /facturacion
 // ------------------------------------------------------------
 // Dos pestañas:
-//   · Por facturar → órdenes con presupuesto (Presupuestado en
-//     adelante) sin factura vigente. Botón "Facturar".
+//   · Por facturar → órdenes Listas o Entregadas sin factura
+//     vigente. Botón "Facturar".
 //   · Facturas     → emitidas y anuladas, con búsqueda y filtro.
 // Arriba, el estado de la caja: sin caja abierta no se puede
 // facturar (los cobros se registran en ella).
@@ -149,7 +149,7 @@ function Facturacion() {
       {pestana === 'pendientes' ? (
         <>
           <p className="mb-3 text-sm text-texto-2">
-            Presupuestos sin facturar:{' '}
+            Órdenes terminadas sin facturar:{' '}
             <span className="font-semibold text-texto">{formatearPesos(totalPendiente)}</span>
           </p>
 
@@ -158,7 +158,7 @@ function Facturacion() {
               texto={
                 termino
                   ? `Ninguna orden coincide con "${busqueda}".`
-                  : 'No hay presupuestos pendientes de facturar.'
+                  : 'No hay órdenes listas o entregadas pendientes de facturar.'
               }
             />
           ) : (
@@ -170,7 +170,7 @@ function Facturacion() {
                     <th className="px-4 py-3 font-medium">Cliente / equipo</th>
                     <th className="px-4 py-3 font-medium">Estado</th>
                     <th className="px-4 py-3 font-medium">Ingreso</th>
-                    <th className="px-4 py-3 text-right font-medium">Presupuesto</th>
+                    <th className="px-4 py-3 text-right font-medium">Importe</th>
                     <th className="px-4 py-3" />
                   </tr>
                 </thead>
@@ -179,7 +179,7 @@ function Facturacion() {
                     <tr key={o.id} className="hover:bg-white/[0.02]">
                       <td className="px-4 py-3">
                         <Link
-                          href={`/ordenes/${o.id}`}
+                          href={`/ordenes/${o.numeroOrden}`}
                           className="font-mono text-primario hover:underline"
                         >
                           {o.numeroOrden}
@@ -261,7 +261,13 @@ function Facturacion() {
                       className="cursor-pointer hover:bg-white/[0.03]"
                     >
                       <td className="px-4 py-3">
-                        <span className="font-mono text-primario">{f.numero}</span>
+                        <Link
+                          href={`/facturacion/${f.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-mono text-primario hover:underline"
+                        >
+                          {f.numero}
+                        </Link>
                         <span className="ml-2 text-xs text-texto-2">({f.tipo})</span>
                       </td>
                       <td className="px-4 py-3 text-texto-2">{formatearFechaHora(f.fecha)}</td>
@@ -292,7 +298,7 @@ function Facturacion() {
       <Modal
         abierto={aFacturar !== null}
         onCerrar={() => setAFacturar(null)}
-        titulo="Facturar presupuesto"
+        titulo="Facturar orden"
       >
         {aFacturar && (
           <FacturaForm

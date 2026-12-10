@@ -22,6 +22,7 @@
 import { useState } from 'react';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
+import { emailValido, MENSAJE_EMAIL, MENSAJE_TELEFONO, telefonoValido } from '@/lib/validaciones';
 import type { ICliente, IClienteInput } from '@/interfaces/ICliente';
 
 interface ClienteFormProps {
@@ -60,8 +61,12 @@ export default function ClienteForm({ inicial, onGuardar, onCancelar }: ClienteF
       setErrorLocal('Nombre y apellido son obligatorios.');
       return;
     }
-    if (campos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(campos.email)) {
-      setErrorLocal('El email no tiene un formato válido.');
+    if (!telefonoValido(campos.telefono)) {
+      setErrorLocal(MENSAJE_TELEFONO);
+      return;
+    }
+    if (!emailValido(campos.email)) {
+      setErrorLocal(MENSAJE_EMAIL);
       return;
     }
 
@@ -74,7 +79,7 @@ export default function ClienteForm({ inicial, onGuardar, onCancelar }: ClienteF
       nombre: campos.nombre.trim(),
       apellido: campos.apellido.trim(),
       telefono: campos.telefono.trim() || null,
-      email: campos.email.trim() || null,
+      email: campos.email.trim().toLowerCase() || null,
       direccion: campos.direccion.trim() || null,
     };
 
@@ -91,7 +96,7 @@ export default function ClienteForm({ inicial, onGuardar, onCancelar }: ClienteF
   }
 
   return (
-    <form onSubmit={alEnviar} className="flex flex-col gap-4">
+    <form onSubmit={alEnviar} noValidate className="flex flex-col gap-4">
       {/* Nombre y apellido en dos columnas */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
@@ -114,6 +119,7 @@ export default function ClienteForm({ inicial, onGuardar, onCancelar }: ClienteF
 
       <Input
         label="Teléfono"
+        type="tel"
         maxLength={30}
         valor={campos.telefono}
         onChange={cambiar('telefono')}

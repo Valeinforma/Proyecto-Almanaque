@@ -7,10 +7,9 @@
 // Tres bloques, con alcances HONESTOS sobre lo que el backend
 // sí y no soporta hoy:
 //
-// 1. DATOS DEL TALLER — el backend NO tiene endpoint para
-//    esto; se guardan en localStorage de este navegador
-//    (lib/configuracion.ts). Cuando exista el endpoint, solo
-//    hay que tocar ese módulo.
+// 1. DATOS DEL TALLER — GET/PUT /api/configuracion
+//    (lib/configuracion.ts). Compartidos por todos los
+//    usuarios; se imprimen en facturas y remitos.
 //
 // 2. MI CONTRASEÑA — PUT /api/auth/password (pide la actual).
 //    La ven TODOS los roles; Técnico y Recepción solo ven este
@@ -27,6 +26,7 @@ import Input from '@/components/Input/Input';
 import { API_URL } from '@/lib/api';
 import { cambiarMiPassword, tieneRol, useSesion } from '@/lib/auth';
 import { CONFIG_VACIA, guardarConfigTaller, obtenerConfigTaller } from '@/lib/configuracion';
+import { emailValido, MENSAJE_EMAIL, MENSAJE_TELEFONO, telefonoValido } from '@/lib/validaciones';
 import type { ConfigTaller } from '@/lib/configuracion';
 
 // Estado del health check del backend.
@@ -37,17 +37,27 @@ export default function ConfiguracionPage() {
   const esAdmin = tieneRol('Admin');
 
   // ========================================================
-  // 1) Datos del taller (localStorage)
+  // 1) Datos del taller
   // ========================================================
   const [taller, setTaller] = useState<ConfigTaller>(CONFIG_VACIA);
   const [tallerGuardado, setTallerGuardado] = useState(false);
 
-  // Carga inicial: como el linter prohíbe setState DIRECTO en el
-  // cuerpo del effect (Parte 5), lo metemos en un .then().
+  const [tallerError, setTallerError] = useState<string | null>(null);
+  const [tallerCargando, setTallerCargando] = useState(true);
+  const [tallerEnviando, setTallerEnviando] = useState(false);
+  // Si la lectura falló no se permite guardar: pisaría los datos con vacíos.
+  const [tallerLeido, setTallerLeido] = useState(false);
+
   useEffect(() => {
-    Promise.resolve(obtenerConfigTaller()).then((config) => {
-      setTaller(config);
-    });
+    obtenerConfigTaller()
+      .then((config) => {
+        setTaller(config);
+        setTallerLeido(true);
+      })
+      .catch((err) =>
+        setTallerError(err instanceof Error ? err.message : 'No se pudieron leer los datos')
+      )
+      .finally(() => setTallerCargando(false));
   }, []);
 
   const cambiarTaller =
@@ -56,10 +66,33 @@ export default function ConfiguracionPage() {
       setTallerGuardado(false); // cualquier cambio invalida el ✓
     };
 
-  function guardarTaller(e: React.FormEvent) {
+  async function guardarTaller(e: React.FormEvent) {
     e.preventDefault();
-    guardarConfigTaller(taller);
-    setTallerGuardado(true); // setState en handler: permitido
+    if (tallerEnviando) return;
+
+    if (!taller.nombre.trim()) {
+      setTallerError('El nombre del taller es obligatorio.');
+      return;
+    }
+    if (!telefonoValido(taller.telefono)) {
+      setTallerError(MENSAJE_TELEFONO);
+      return;
+    }
+    if (!emailValido(taller.email)) {
+      setTallerError(MENSAJE_EMAIL);
+      return;
+    }
+
+    setTallerError(null);
+    setTallerEnviando(true);
+    try {
+      setTaller(await guardarConfigTaller(taller));
+      setTallerGuardado(true);
+    } catch (err) {
+      setTallerError(err instanceof Error ? err.message : 'No se pudieron guardar los datos');
+    } finally {
+      setTallerEnviando(false);
+    }
   }
 
   // ========================================================
@@ -173,46 +206,62 @@ export default function ConfiguracionPage() {
           Datos del taller
         </h2>
         <p className="mb-4 text-xs text-texto-2">
-          Se guardan en <strong className="text-texto">este navegador</strong>{' '}
-          (el backend todavía no expone endpoint de configuración).
+          Se imprimen en las facturas y los remitos.
         </p>
 
-        <form onSubmit={guardarTaller} className="flex flex-col gap-4">
+        <form onSubmit={guardarTaller} noValidate className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label="Nombre del taller"
+              label="Nombre del taller *"
+              maxLength={100}
+              disabled={tallerCargando}
               valor={taller.nombre}
               onChange={cambiarTaller('nombre')}
               placeholder="TechFix Manager"
             />
             <Input
               label="Teléfono"
+              type="tel"
+              maxLength={30}
+              disabled={tallerCargando}
               valor={taller.telefono}
               onChange={cambiarTaller('telefono')}
-              placeholder="+54 11 5555-5555"
+              placeholder="11 5555-5555"
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               type="email"
               label="Email de contacto"
+              maxLength={150}
+              disabled={tallerCargando}
               valor={taller.email}
               onChange={cambiarTaller('email')}
               placeholder="contacto@techfix.com"
             />
             <Input
               label="Dirección"
+              maxLength={255}
+              disabled={tallerCargando}
               valor={taller.direccion}
               onChange={cambiarTaller('direccion')}
               placeholder="Av. Corrientes 1234, CABA"
             />
           </div>
 
+          {tallerError && (
+            <p className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+              {tallerError}
+            </p>
+          )}
+
           <div className="flex items-center justify-end gap-3">
             {tallerGuardado && (
               <span className="text-xs text-exito">Guardado ✓</span>
             )}
-            <Button type="submit">Guardar datos</Button>
+            <Button type="submit" loading={tallerEnviando} disabled={!tallerLeido}>
+              Guardar datos
+            </Button>
           </div>
         </form>
       </section>

@@ -9,6 +9,7 @@
 // ============================================================
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import Modal from '@/components/Modal/Modal';
 import { EstadoBadge } from '@/components/Badge/Badge';
 import useOrdenesApi from '@/hooks/useOrdenesApi';
@@ -95,9 +96,12 @@ export default function ModalOrden({ equipo, onCerrar }: ModalOrdenProps) {
             )}
           </div>
 
-          <p className="text-xs text-texto-2">
-            El detalle completo se abre desde el listado de órdenes.
-          </p>
+          <Link
+            href={`/ordenes/${orden.numeroOrden}`}
+            className="self-end text-sm font-medium text-primario hover:underline"
+          >
+            Ver la orden completa
+          </Link>
         </div>
       )}
     </Modal>

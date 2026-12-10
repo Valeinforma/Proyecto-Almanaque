@@ -17,9 +17,11 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import Button from '@/components/Button/Button';
+import CampoDinero from '@/components/CampoDinero/CampoDinero';
 import Input from '@/components/Input/Input';
 import Select from '@/components/Select/Select';
 import TextArea from '@/components/TextArea/TextArea';
+import { MENSAJE_MONTO_INVALIDO, montoATexto, parsearMonto } from '@/lib/dinero';
 import { formatearPesos } from '@/lib/formato';
 import { ETIQUETAS_METODO, METODOS_PAGO, TIPOS_FACTURA } from '@/types/facturacion';
 import type { IFacturaInput, MetodoPago, TipoFactura } from '@/interfaces/IFacturacion';
@@ -45,6 +47,8 @@ interface FacturaFormProps {
 }
 
 const redondear = (n: number) => Math.round(n * 100) / 100;
+// Para los totales en vivo: lo que todavía no es un monto cuenta como 0.
+const aNumero = (texto: string) => parsearMonto(texto) ?? 0;
 
 export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaFormProps) {
   const [tipo, setTipo] = useState<TipoFactura>('C');
@@ -52,7 +56,7 @@ export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaForm
   const [descuento, setDescuento] = useState('');
   const [observaciones, setObservaciones] = useState('');
   const [pagos, setPagos] = useState<FilaPago[]>([
-    { clave: 1, metodoPago: 'Efectivo', monto: String(orden.costo) },
+    { clave: 1, metodoPago: 'Efectivo', monto: montoATexto(orden.costo) },
   ]);
   const [pagaCon, setPagaCon] = useState('');
 
@@ -60,22 +64,22 @@ export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaForm
   const [errorBackend, setErrorBackend] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const descuentoNum = Number(descuento) || 0;
+  const descuentoNum = aNumero(descuento);
   const total = redondear(orden.costo - descuentoNum);
-  const pagado = redondear(pagos.reduce((acc, p) => acc + (Number(p.monto) || 0), 0));
+  const pagado = redondear(pagos.reduce((acc, p) => acc + aNumero(p.monto), 0));
   const restante = redondear(total - pagado);
 
   const efectivo = pagos
     .filter((p) => p.metodoPago === 'Efectivo')
-    .reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
-  const vuelto = redondear((Number(pagaCon) || 0) - efectivo);
+    .reduce((acc, p) => acc + aNumero(p.monto), 0);
+  const vuelto = redondear(aNumero(pagaCon) - efectivo);
 
   // Si hay un solo pago, sigue al total (al cambiar el descuento).
   function alCambiarDescuento(valor: string) {
     setDescuento(valor);
     if (pagos.length === 1) {
-      const nuevoTotal = redondear(orden.costo - (Number(valor) || 0));
-      setPagos([{ ...pagos[0], monto: String(Math.max(nuevoTotal, 0)) }]);
+      const nuevoTotal = redondear(orden.costo - aNumero(valor));
+      setPagos([{ ...pagos[0], monto: montoATexto(Math.max(nuevoTotal, 0)) }]);
     }
   }
 
@@ -92,7 +96,7 @@ export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaForm
       {
         clave: Math.max(...prev.map((p) => p.clave)) + 1,
         metodoPago: libre,
-        monto: restante > 0 ? String(restante) : '',
+        monto: restante > 0 ? montoATexto(restante) : '',
       },
     ]);
   }
@@ -105,11 +109,18 @@ export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaForm
     e.preventDefault();
     if (enviando) return;
 
+    if (
+      (descuento.trim() && parsearMonto(descuento) === null) ||
+      pagos.some((p) => p.monto.trim() && parsearMonto(p.monto) === null)
+    ) {
+      setErrorLocal(MENSAJE_MONTO_INVALIDO);
+      return;
+    }
     if (descuentoNum < 0 || descuentoNum > orden.costo) {
       setErrorLocal('El descuento tiene que estar entre 0 y el subtotal.');
       return;
     }
-    if (pagos.some((p) => !(Number(p.monto) > 0))) {
+    if (pagos.some((p) => !(aNumero(p.monto) > 0))) {
       setErrorLocal('Cada medio de pago necesita un monto mayor a 0.');
       return;
     }
@@ -132,7 +143,7 @@ export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaForm
         descuento: descuentoNum,
         clienteDocumento: documento.trim() || null,
         observaciones: observaciones.trim() || null,
-        pagos: pagos.map((p) => ({ metodoPago: p.metodoPago, monto: Number(p.monto) })),
+        pagos: pagos.map((p) => ({ metodoPago: p.metodoPago, monto: aNumero(p.monto) })),
       });
     } catch (err) {
       setErrorBackend(err instanceof Error ? err.message : 'Error al facturar');
@@ -172,14 +183,10 @@ export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaForm
         />
       </div>
 
-      <Input
-        type="number"
+      <CampoDinero
         label="Descuento ($)"
         valor={descuento}
         onChange={alCambiarDescuento}
-        min={0}
-        max={orden.costo}
-        step="0.01"
         placeholder="0"
         disabled={enviando}
       />
@@ -213,13 +220,10 @@ export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaForm
                 />
               </div>
               <div className="w-36">
-                <Input
-                  type="number"
+                <CampoDinero
                   label="Monto"
                   valor={p.monto}
                   onChange={(v) => cambiarPago(p.clave, { monto: v })}
-                  min={0}
-                  step="0.01"
                   disabled={enviando}
                 />
               </div>
@@ -242,13 +246,10 @@ export default function FacturaForm({ orden, onEmitir, onCancelar }: FacturaForm
       {/* Efectivo: cálculo de vuelto (informativo) */}
       {efectivo > 0 && (
         <div className="grid grid-cols-2 items-end gap-4">
-          <Input
-            type="number"
+          <CampoDinero
             label="Paga con (efectivo)"
             valor={pagaCon}
             onChange={setPagaCon}
-            min={0}
-            step="0.01"
             placeholder="Opcional"
             disabled={enviando}
           />

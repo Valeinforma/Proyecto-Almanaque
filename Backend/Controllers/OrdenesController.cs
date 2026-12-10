@@ -67,6 +67,21 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         return Ok(Mapear(orden, facturas));
     }
 
+    // Mismo detalle que por id, buscando por el número visible (ORD-000044).
+    [HttpGet("numero/{numero}")]
+    public async Task<IActionResult> ObtenerPorNumero(string numero)
+    {
+        var buscado = numero.Trim().ToUpper();
+        var id = await db.OrdenesServicio
+            .Where(o => o.NumeroOrden == buscado)
+            .Select(o => (int?)o.Id)
+            .FirstOrDefaultAsync();
+
+        return id is null
+            ? NotFound(new { mensaje = "Orden no encontrada" })
+            : await Obtener(id.Value);
+    }
+
     // Técnicos asignables como responsables de una orden (activos y
     // con rol Tecnico). Lo usan todos los roles al crear una orden:
     // GET /api/usuarios es solo Admin.
@@ -112,8 +127,8 @@ public class OrdenesController(AppDbContext db) : ControllerBase
             UsuarioId = request.UsuarioId,
             FechaIngreso = DateTime.UtcNow,
             FechaEstimada = NormalizarFecha(request.FechaEstimada),
-            ProblemaReportado = request.ProblemaReportado,
-            Observaciones = request.Observaciones,
+            ProblemaReportado = Validaciones.Limpiar(request.ProblemaReportado),
+            Observaciones = Validaciones.Limpiar(request.Observaciones),
             Estado = EstadoOrden.Recibido
         };
 
@@ -153,9 +168,9 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if ((detallesEnviados || request.Costo.HasValue) && await TieneFacturaVigente(orden.Id))
             return BadRequest(new { mensaje = "La orden ya está facturada: anulá la factura para modificar el presupuesto" });
 
-        orden.ProblemaReportado = request.ProblemaReportado;
+        orden.ProblemaReportado = Validaciones.Limpiar(request.ProblemaReportado);
         orden.FechaEstimada = NormalizarFecha(request.FechaEstimada);
-        orden.Observaciones = request.Observaciones;
+        orden.Observaciones = Validaciones.Limpiar(request.Observaciones);
 
         if (detallesEnviados)
         {
@@ -218,9 +233,13 @@ public class OrdenesController(AppDbContext db) : ControllerBase
             return BadRequest(new { mensaje = "La orden tiene una factura emitida: anulala antes de cancelar la orden" });
 
         orden.Estado = request.Estado;
-        orden.Diagnostico = request.Diagnostico ?? orden.Diagnostico;
-        orden.Solucion = request.Solucion ?? orden.Solucion;
-        orden.Observaciones = request.Observaciones ?? orden.Observaciones;
+        // Campo ausente: se conserva. Campo en blanco: se borra.
+        if (request.Diagnostico is not null)
+            orden.Diagnostico = Validaciones.Limpiar(request.Diagnostico);
+        if (request.Solucion is not null)
+            orden.Solucion = Validaciones.Limpiar(request.Solucion);
+        if (request.Observaciones is not null)
+            orden.Observaciones = Validaciones.Limpiar(request.Observaciones);
 
         if (request.Estado == EstadoOrden.Entregado && orden.FechaEntrega is null)
             orden.FechaEntrega = DateTime.UtcNow;

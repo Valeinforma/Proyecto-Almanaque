@@ -86,8 +86,8 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
         var repuesto = new Repuesto
         {
             Nombre = request.Nombre.Trim(),
-            Descripcion = request.Descripcion,
-            Marca = string.IsNullOrWhiteSpace(request.Marca) ? null : request.Marca.Trim(),
+            Descripcion = Validaciones.Limpiar(request.Descripcion),
+            Marca = Validaciones.Limpiar(request.Marca),
             Precio = request.Precio,
             Stock = request.Stock,
             Activo = request.Activo,
@@ -114,8 +114,8 @@ public class RepuestosController(AppDbContext db, SupabaseStorageService storage
         var imagenVieja = repuesto.ImagenUrl;
 
         repuesto.Nombre = request.Nombre.Trim();
-        repuesto.Descripcion = request.Descripcion;
-        repuesto.Marca = string.IsNullOrWhiteSpace(request.Marca) ? null : request.Marca.Trim();
+        repuesto.Descripcion = Validaciones.Limpiar(request.Descripcion);
+        repuesto.Marca = Validaciones.Limpiar(request.Marca);
         repuesto.Precio = request.Precio;
         repuesto.Stock = request.Stock;
         repuesto.Activo = request.Activo;

@@ -34,11 +34,11 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 
 ### Architecture
 
-- **Controllers** (14): `RemitosController`, `PreciosController`, `AuthController`, `ClientesController`, `EquiposController`, `OrdenesController`, `ServiciosController`, `RepuestosController`, `UsuariosController`, `DashboardController`, `CatalogoPublicoController`, `ArchivoController`, `FacturasController`, `CajaController`
-- `Models/` — 14 archivos: `Usuario`, `Cliente`, `Equipo`, `OrdenServicio`, `Servicio`, `Repuesto`, `OrdenDetalle`, `OrdenRepuestoDetalle`, `EstadoOrden` (enum), `Roles` (constantes), `Caja`, `MovimientoCaja`, `Factura` (+ `FacturaItem`, `FacturaPago`), `FacturacionEnums` (`MetodoPago`, `TipoMovimientoCaja`, `EstadoCaja`, `TipoFactura`, `EstadoFactura`, `TipoItemFactura`)
+- **Controllers** (15): `ConfiguracionController`, `RemitosController`, `PreciosController`, `AuthController`, `ClientesController`, `EquiposController`, `OrdenesController`, `ServiciosController`, `RepuestosController`, `UsuariosController`, `DashboardController`, `CatalogoPublicoController`, `ArchivoController`, `FacturasController`, `CajaController`
+- `Models/` — `ConfiguracionTaller` (una sola fila) más: `Usuario`, `Cliente`, `Equipo`, `OrdenServicio`, `Servicio`, `Repuesto`, `OrdenDetalle`, `OrdenRepuestoDetalle`, `EstadoOrden` (enum), `Roles` (constantes), `Caja`, `MovimientoCaja`, `Factura` (+ `FacturaItem`, `FacturaPago`), `FacturacionEnums` (`MetodoPago`, `TipoMovimientoCaja`, `EstadoCaja`, `TipoFactura`, `EstadoFactura`, `TipoItemFactura`)
 - `Dtos/` — 9 archivos: Auth, Cliente, Equipo, Orden, Catalogo, Usuario, Dashboard, Factura, Caja
-- `Services/` — `AuthService` (login + registro + BCrypt), `FirebaseAuthService` (verificación de ID tokens de Google), `ImagenesCatalogo` (imagen obligatoria y borrado seguro de fotos), `TokenService` + `TokenAuthenticationHandler` (sesión por token firmado), `CuentasIniciales`, `Numeracion`, `SupabaseStorageService` (subida de imágenes), `CajaCalculos` (arqueo / caja abierta, compartido por Caja y Facturas)
-- `Data/AppDbContext.cs` — 13 DbSets, precisiones decimales y relaciones
+- `Services/` — `AuthService` (login + registro + BCrypt), `FirebaseAuthService` (verificación de ID tokens de Google), `ImagenesCatalogo` (imagen obligatoria y borrado seguro de fotos), `TokenService` + `TokenAuthenticationHandler` (sesión por token firmado), `CuentasIniciales`, `Numeracion`, `SupabaseStorageService` (subida de imágenes), `CajaCalculos` (arqueo / caja abierta, compartido por Caja y Facturas), `Validaciones` (trim, email y teléfono; usarlo en todo ABM nuevo)
+- `Data/AppDbContext.cs` — DbSets, precisiones decimales y relaciones
 - `Migrations/` — esquema generado por EF Core
 - `Program.cs` — DI, CORS, esquema de autenticación Bearer, Swagger, HttpClient de Supabase/Firebase
 
@@ -71,16 +71,17 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 | Auth | POST `/api/auth/login` (público), POST `/api/auth/registro` (público), POST `/api/auth/google` (público, ID token de Firebase), GET `/api/auth/me`, PUT `/api/auth/password` (cada usuario cambia la suya, pide la actual) | cualquiera autenticado |
 | Clientes | GET/POST/PUT/DELETE `/api/clientes` | Admin, Tecnico, Recepcion |
 | Equipos | GET/POST/PUT/DELETE `/api/equipos`, GET `/api/equipos/marcas`, GET `/api/equipos/modelos?marca=` (sugerencias; el IMEI es opcional, 15 dígitos) | Admin, Tecnico, Recepcion |
-| Órdenes | GET/POST/PUT/DELETE `/api/ordenes`, PUT `/api/ordenes/{id}/estado`, GET `/api/ordenes/tecnicos` (técnicos activos asignables) | Admin, Tecnico, Recepcion (Recepcion no puede agregar, quitar ni cambiar repuestos: 403) |
-| Facturas | GET `/api/facturas` (filtros `estado`, `search`, `desde`, `hasta`), GET `/api/facturas/{id}`, GET `/api/facturas/pendientes` (órdenes presupuestadas sin factura), POST `/api/facturas`, POST `/api/facturas/{id}/anular` (solo Admin) | Admin, Recepcion |
+| Órdenes | GET/POST/PUT/DELETE `/api/ordenes`, PUT `/api/ordenes/{id}/estado`, GET `/api/ordenes/tecnicos` (técnicos activos asignables), GET `/api/ordenes/numero/{ORD-000001}` | Admin, Tecnico, Recepcion (Recepcion no puede agregar, quitar ni cambiar repuestos: 403) |
+| Facturas | GET `/api/facturas` (filtros `estado`, `search`, `desde`, `hasta`), GET `/api/facturas/{id}`, GET `/api/facturas/pendientes` (órdenes Listas o Entregadas sin factura), POST `/api/facturas`, POST `/api/facturas/{id}/anular` (solo Admin) | Admin, Recepcion |
 | Caja | GET `/api/caja/actual` (204 si no hay abierta), GET `/api/caja` (historial paginado: `estado`, `desde`, `hasta`, `pagina`, `porPagina`), GET `/api/caja/{id}` (resumen), GET `/api/caja/{id}/movimientos` (paginado, de a 8), POST `/api/caja/abrir`, POST `/api/caja/cerrar` (arqueo), POST `/api/caja/movimientos` (ingreso/egreso manual) | Admin, Recepcion |
 | Remitos | GET `/api/remitos` (filtros `estado`, `search`, `desde`, `hasta`, `pagina`), GET `/api/remitos/{id}`, GET `/api/remitos/pendientes`, POST `/api/remitos` (comprobante de entrega: sin pagos ni caja), POST `/api/remitos/{id}/anular` (solo Admin) | Admin, Tecnico, Recepcion |
+| Configuración | GET `/api/configuracion` (datos del taller para comprobantes), PUT | leer: cualquier autenticado · escribir: Admin |
 | Precios | POST `/api/precios/ajuste/vista-previa` y POST `/api/precios/ajuste` (ajuste masivo por % o monto, filtro por marca de repuesto) | Admin |
 | Servicios | GET `/api/servicios` (todos; con `pagina` devuelve una página), POST/PUT/DELETE | escritura: Admin, Tecnico |
 | Repuestos | GET/POST/PUT/DELETE `/api/repuestos` (filtro `marca`; campo `marca`), GET `/api/repuestos/marcas` | Admin, Tecnico |
 | Usuarios | GET/POST/PUT/DELETE `/api/usuarios` | Admin |
 | Dashboard | GET `/api/dashboard/resumen` | cualquiera autenticado (`ingresosEstimados` viene `null` para Tecnico) |
-| Catálogo público | GET `/api/publico/catalogo` | **público** (sin sesión): servicios activos + repuestos activos con stock, mínimos campos (vitrina de la landing `/`), incluye `imagenUrl` |
+| Catálogo público | GET `/api/publico/catalogo` | **público** (sin sesión): servicios y repuestos activos, mínimos campos (vitrina de la landing `/`), incluye `imagenUrl`; los repuestos informan `disponible` (nunca la cantidad en stock) |
 | Archivos (imágenes) | POST `/api/archivo/imagen?carpeta=repuestos\|servicios` (multipart, campo `archivo`, JPG/PNG/WEBP/GIF ≤5MB) → `{ url }` | carpeta `repuestos`: Admin, Tecnico · carpeta `servicios`: solo Admin. Sube a Supabase Storage (bucket `StorageFix` público, carpeta `imagenes/`) desde el backend con la service key; el front solo recibe la URL pública. `repuestos`/`servicios` guardan la URL en `imagen_url` |
 
 **Paginación**: los GET de `clientes`, `equipos`, `servicios` y `repuestos` aceptan `search`, `pagina` y `porPagina` (8 por defecto) y devuelven `{ items, total, pagina, porPagina, totalPaginas }`; sin `pagina` devuelven la lista completa (la usan los desplegables). En el front las pestañas usan `hooks/useListaPaginada` + `components/PieLista`.
@@ -95,7 +96,9 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 
 - El **Costo** de la orden se calcula automáticamente como suma de detalles (servicios + repuestos); si no hay detalles, puede setearse manualmente en el PUT de la orden
 - El **stock** de repuestos se descuenta al agregarlos a una orden y se restaura al quitarlos o borrar la orden
-- `NumeroOrden` se autogenera consecutivo con formato `ORD-000001`
+- `NumeroOrden` se autogenera consecutivo con formato `ORD-000001`. El front enlaza `/ordenes/ORD-000001` (`/ordenes/{id}` sigue funcionando)
+- El IMEI es opcional pero único (índice filtrado `ix_equipos_imei`; repetido → 409)
+- Email: formato validado en el servidor y guardado en minúsculas (los clientes pueden compartirlo). Teléfono: dígitos, espacios y guiones, 7–15 dígitos; se guarda solo con dígitos. Textos con trim; vacío → `null`
 - Los enums se envían/reciben como texto JSON (ej. `"Presupuestado"`), gracias a `JsonStringEnumConverter`
 - El **responsable** de una orden (`usuarioId`) tiene que ser un usuario activo con rol **Tecnico** (400 si no)
 - `FechaEstimada` es un día: el backend la normaliza a las 12:00 UTC (Npgsql solo acepta `DateTime` UTC en `timestamptz`; el `<input type="date">` manda `"2026-12-05"` sin zona)
@@ -103,7 +106,7 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 
 ### Facturación y caja
 
-- Se facturan órdenes con presupuesto: estado `Presupuestado`, `EnReparacion`, `Listo` o `Entregado`, con `Costo > 0`. Una sola factura **Emitida** por orden (índice único filtrado); anulada, se puede volver a facturar
+- Solo se facturan órdenes en estado `Listo` o `Entregado`, con `Costo > 0` (los remitos exigen los mismos estados). Una sola factura **Emitida** por orden (índice único filtrado); anulada, se puede volver a facturar
 - La factura copia (snapshot) las líneas de la orden como ítems y los datos del cliente. Número consecutivo `FAC-000001`, tipo `A`/`B`/`C` (default `C`), descuento opcional
 - Pagos: uno o varios medios (`Efectivo`, `Transferencia`, `TarjetaDebito`, `TarjetaCredito`, `MercadoPago`); la suma tiene que dar el total (±0,01)
 - Hace falta una **caja abierta** para facturar: cada pago entra como movimiento `Ingreso` de esa caja. Anular (Admin, con motivo) registra los `Egreso` inversos en la caja abierta
@@ -123,6 +126,7 @@ pnpm dev            # http://localhost:3000
 pnpm build          # build de producción (incluye type-check)
 pnpm lint           # ESLint (debe quedar sin errores)
 pnpm smoke          # smoke test de la capa de datos contra la API real
+pnpm test           # parseo de montos es-AR (no necesita la API)
 ```
 
 `pnpm smoke` necesita el backend corriendo en `http://localhost:5137` (si no se define
@@ -137,6 +141,7 @@ pnpm smoke          # smoke test de la capa de datos contra la API real
 - `app/api/salud/route.ts` — ping al health del backend para la pantalla de Configuración
 - `components/` — UI por feature (formularios, tablas, modales, `CampoImagen`, etc.). `Autocompletar` es el select reutilizable con búsqueda (escribir → desplegar coincidencias, sin tildes/mayúsculas, navegable con teclado)
 - `lib/api.ts` — cliente HTTP central: agrega `Authorization: Bearer`, parsea `{ mensaje }` y borra la sesión ante 401. El layout protegido revalida la sesión con `/api/auth/me` en cada navegación
+- **Montos**: siempre `components/CampoDinero` + `parsearMonto()` de `lib/dinero.ts` (punto = miles, coma = decimal). No usar `<input type="number">` para dinero
 - `lib/auth.ts` — login/logout y sesión en `localStorage` (`techfix_sesion`)
 - `interfaces/`, `types/`, `hooks/` — contratos y hooks compartidos
 
@@ -154,7 +159,7 @@ pnpm smoke          # smoke test de la capa de datos contra la API real
 - CORS del backend permite `http://localhost:5173` (Vite), `http://localhost:3000`, `http://localhost:3001` (puerto estable local), `https://sistema-reparaciones.onrender.com` y `https://proyecto-almanaque.onrender.com` (el servicio viejo, mientras no se borre)
 - Sin migraciones de datos desde MySQL: los datos viejos se reemplazaron con `seed.sql`
 - El backend corre en HTTP en desarrollo; no hay HTTPS local configurado para el front
-- No hay CI/CD ni framework de tests formal; la validación es `pnpm build` + `pnpm lint` + `pnpm smoke`
+- No hay CI/CD ni framework de tests formal; la validación es `pnpm test` + `pnpm build` + `pnpm lint` + `pnpm smoke`
 
 ### Code style
 

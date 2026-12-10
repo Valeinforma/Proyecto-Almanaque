@@ -6,10 +6,9 @@
 // Sección "Repuestos" de la landing: tarjetas estilo producto
 // (el patrón "card de e-commerce" adaptado a nuestro tema).
 //
-// Muestra los repuestos con stock que devuelve
-// GET /api/publico/catalogo. El badge de urgencia ("¡Quedan N!")
-// replica el recurso visual de las tiendas de referencia, y el
-// stock bajo (≤3) se marca en aviso para dar sensación real.
+// Muestra los repuestos que devuelve GET /api/publico/catalogo,
+// con un badge "Disponible" / "Sin stock". Nunca la cantidad: el
+// inventario no es información pública.
 // ============================================================
 
 import { useState } from 'react';
@@ -38,7 +37,7 @@ export default function RepuestosDisponibles({ repuestos }: RepuestosDisponibles
               Disponibilidad real
             </p>
             <h2 className="mt-2 text-2xl font-semibold text-texto md:text-3xl">
-              Repuestos en stock
+              Repuestos
             </h2>
           </div>
           <p className="max-w-sm text-sm text-texto-2">
@@ -49,77 +48,71 @@ export default function RepuestosDisponibles({ repuestos }: RepuestosDisponibles
 
         {/* Grilla de productos. */}
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {repuestos.map((repuesto) => {
-            // Stock bajo → badge en aviso; si no, badge primario.
-            const stockBajo = repuesto.stock <= 3;
-            return (
-              <article
-                key={repuesto.id}
-                className="group flex flex-col rounded-xl border border-white/5 bg-panel transition-colors hover:border-primario/40"
-              >
-                {/* Miniatura: foto del storage o la imagen por
-                    defecto (ImagenProducto nunca deja hueco). */}
-                <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-t-xl bg-panel-2">
-                  <ImagenProducto
-                    src={repuesto.imagenUrl}
-                    alt={repuesto.nombre}
-                    className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                  />
+          {repuestos.map((repuesto) => (
+            <article
+              key={repuesto.id}
+              className="group flex flex-col rounded-xl border border-white/5 bg-panel transition-colors hover:border-primario/40"
+            >
+              {/* Miniatura: foto del storage o la imagen por
+                  defecto (ImagenProducto nunca deja hueco). */}
+              <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-t-xl bg-panel-2">
+                <ImagenProducto
+                  src={repuesto.imagenUrl}
+                  alt={repuesto.nombre}
+                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                />
 
 
-                  {/* Badge de stock (estilo "¡Quedan N!"). */}
-                  <span
-                    className={`absolute right-3 top-3 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      stockBajo
-                        ? 'bg-aviso/15 text-aviso'
-                        : 'bg-primario/15 text-primario'
-                    }`}
-                  >
-                    ¡Quedan {repuesto.stock}!
-                  </span>
-                </div>
+                {/* Badge de disponibilidad. */}
+                <span
+                  className={`absolute right-3 top-3 rounded-full bg-fondo/85 px-2 py-0.5 text-[11px] font-semibold ${
+                    repuesto.disponible ? 'text-exito' : 'text-aviso'
+                  }`}
+                >
+                  {repuesto.disponible ? 'Disponible' : 'Sin stock'}
+                </span>
+              </div>
 
-                <div className="flex flex-1 flex-col p-4">
-                  <h3 className="text-sm font-semibold leading-snug text-texto">
-                    {repuesto.nombre}
-                  </h3>
+              <div className="flex flex-1 flex-col p-4">
+                <h3 className="text-sm font-semibold leading-snug text-texto">
+                  {repuesto.nombre}
+                </h3>
 
-                  {repuesto.descripcion && (
-                    <p className="mt-1 text-xs text-texto-2">
-                      {repuesto.descripcion}
-                    </p>
-                  )}
-
-                  <p className="mt-3 text-lg font-semibold text-texto">
-                    {formatearPesos(repuesto.precio)}
+                {repuesto.descripcion && (
+                  <p className="mt-1 text-xs text-texto-2">
+                    {repuesto.descripcion}
                   </p>
+                )}
 
-                  {/* Botón "Ver más información" → modal con la
-                      descripción completa y los datos del ítem. */}
-                  <button
-                    type="button"
-                    onClick={() => setSeleccionado(repuesto)}
-                    className="mt-3 flex items-center gap-1.5 self-start rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-primario transition-colors hover:border-primario/50 hover:bg-primario/10 cursor-pointer"
-                  >
-                    Ver más información
-                    <ArrowRight className="size-3.5" />
-                  </button>
+                <p className="mt-3 text-lg font-semibold text-texto">
+                  {formatearPesos(repuesto.precio)}
+                </p>
 
-                  {/* Pie de tarjeta: retiro. */}
-                  <p className="mt-auto flex items-center gap-1.5 pt-3 text-[11px] text-texto-2">
-                    <MapPin className="size-3.5" />
-                    Retiro en el taller
-                  </p>
-                </div>
-              </article>
-            );
-          })}
+                {/* Botón "Ver más información" → modal con la
+                    descripción completa y los datos del ítem. */}
+                <button
+                  type="button"
+                  onClick={() => setSeleccionado(repuesto)}
+                  className="mt-3 flex items-center gap-1.5 self-start rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-primario transition-colors hover:border-primario/50 hover:bg-primario/10 cursor-pointer"
+                >
+                  Ver más información
+                  <ArrowRight className="size-3.5" />
+                </button>
+
+                {/* Pie de tarjeta: retiro. */}
+                <p className="mt-auto flex items-center gap-1.5 pt-3 text-[11px] text-texto-2">
+                  <MapPin className="size-3.5" />
+                  Retiro en el taller
+                </p>
+              </div>
+            </article>
+          ))}
         </div>
 
         {/* Nota al pie de la sección. */}
         {repuestos.length === 0 && (
           <p className="mt-10 rounded-xl border border-white/5 bg-panel p-8 text-center text-sm text-texto-2">
-            Por el momento no hay repuestos en stock. Consultanos por tu
+            Por el momento no hay repuestos publicados. Consultanos por tu
             modelo y lo conseguimos.
           </p>
         )}

@@ -7,10 +7,12 @@
 // NO hace fetch ni tiene lógica de negocio propia.
 //
 // Buscar + filtrar por estado (chips con conteo) + crear + ver
-// detalle + eliminar. Toda la tarjeta abre el detalle; los
-// botones internos frenan la propagación para no navegar.
+// detalle + eliminar. Cada tarjeta es un enlace real (se puede
+// abrir en otra pestaña o copiar): el <Link> del número se
+// estira sobre toda la tarjeta y el botón eliminar queda encima.
 // ============================================================
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2 } from 'lucide-react';
 import Button from '@/components/Button/Button';
@@ -114,22 +116,17 @@ export default function OrdenesVista() {
         {ordenesPaginadas.map((orden) => (
           <div
             key={orden.id}
-            // Toda la tarjeta abre el detalle; los botones internos
-            // frenan la propagación para no navegar sin querer.
-            onClick={() => router.push(`/ordenes/${orden.id}`)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') router.push(`/ordenes/${orden.id}`);
-            }}
-            className="group cursor-pointer rounded-xl border border-white/10 bg-panel p-4 transition-colors hover:border-primario/30"
+            className="group relative rounded-xl border border-white/10 bg-panel p-4 transition-colors focus-within:border-primario/60 hover:border-primario/30"
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm font-semibold text-primario">
+                  <Link
+                    href={`/ordenes/${orden.numeroOrden}`}
+                    className="font-mono text-sm font-semibold text-primario after:absolute after:inset-0 after:rounded-xl"
+                  >
                     {orden.numeroOrden}
-                  </span>
+                  </Link>
                   <EstadoBadge estado={orden.estado} />
                 </div>
                 <p className="mt-1 truncate text-sm font-medium text-texto">
@@ -158,11 +155,9 @@ export default function OrdenesVista() {
                 <button
                   type="button"
                   title="Eliminar orden"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setOrdenAEliminar(orden);
-                  }}
-                  className="rounded-lg p-1.5 text-texto-2 opacity-100 transition-colors hover:bg-error/10 hover:text-error sm:opacity-0 sm:group-hover:opacity-100"
+                  aria-label={`Eliminar orden ${orden.numeroOrden}`}
+                  onClick={() => setOrdenAEliminar(orden)}
+                  className="relative z-10 cursor-pointer rounded-lg p-1.5 text-texto-2 opacity-100 transition-colors hover:bg-error/10 hover:text-error focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                 >
                   <Trash2 className="size-4" />
                 </button>

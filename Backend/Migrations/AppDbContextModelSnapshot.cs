@@ -139,6 +139,38 @@ namespace Backend.Migrations
                     b.ToTable("clientes");
                 });
 
+            modelBuilder.Entity("Backend.Models.ConfiguracionTaller", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Direccion")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("direccion");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("telefono");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("configuracion_taller");
+                });
+
             modelBuilder.Entity("Backend.Models.Equipo", b =>
                 {
                     b.Property<int>("Id")
@@ -180,6 +212,11 @@ namespace Backend.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClienteId");
+
+                    b.HasIndex("Imei")
+                        .IsUnique()
+                        .HasDatabaseName("ix_equipos_imei")
+                        .HasFilter("imei IS NOT NULL");
 
                     b.ToTable("equipos");
                 });

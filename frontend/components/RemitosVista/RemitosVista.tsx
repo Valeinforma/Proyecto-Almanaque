@@ -132,13 +132,13 @@ export default function RemitosVista() {
 
       {pestana === 'pendientes' ? (
         pendientesVisibles.length === 0 ? (
-          <ListaVacia texto="No hay órdenes sin remito." />
+          <ListaVacia texto="No hay órdenes listas o entregadas sin remito." />
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {pendientesVisibles.map((o) => (
               <div key={o.id} className="rounded-xl border border-white/10 bg-panel p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <Link href={`/ordenes/${o.id}`} className="font-mono text-sm font-semibold text-primario hover:underline">
+                  <Link href={`/ordenes/${o.numeroOrden}`} className="font-mono text-sm font-semibold text-primario hover:underline">
                     {o.numeroOrden}
                   </Link>
                   <EstadoBadge estado={o.estado as EstadoOrden} />

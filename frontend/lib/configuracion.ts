@@ -1,17 +1,16 @@
+'use client';
+
 // ============================================================
-// lib/configuracion.ts — CONFIGURACIÓN LOCAL DEL NAVEGADOR
+// lib/configuracion.ts — DATOS DEL TALLER
 // ------------------------------------------------------------
-// Datos del taller (nombre, teléfono, email, dirección) que el
-// backend todavía NO persiste: no existe endpoint para esto.
-// Se guardan en `localStorage` de ESTE navegador.
-//
-// Ojo con el alcance:
-//   · Sirve para mostrar/llenar datos en la UI (y más adelante
-//     para un reporte o comprobante).
-//   · NO es información compartida: cada navegador tiene la suya.
-// Cuando el backend tenga un endpoint de configuración, este
-// módulo es el único archivo que hay que tocar.
+// Nombre, teléfono, email y dirección que se imprimen en
+// facturas y remitos. Viven en la base (GET/PUT
+// /api/configuracion): son los mismos para todos los usuarios.
+// Leer: cualquier rol. Guardar: solo Admin.
 // ============================================================
+
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
 
 export interface ConfigTaller {
   nombre: string;
@@ -20,8 +19,6 @@ export interface ConfigTaller {
   direccion: string;
 }
 
-const CLAVE = 'techfix_config_taller';
-
 export const CONFIG_VACIA: ConfigTaller = {
   nombre: '',
   telefono: '',
@@ -29,25 +26,40 @@ export const CONFIG_VACIA: ConfigTaller = {
   direccion: '',
 };
 
-// Lectura tolerante: si algo falla (JSON roto, modo privado…)
-// devolvemos la config vacía en vez de romper la pantalla.
-export function obtenerConfigTaller(): ConfigTaller {
-  if (typeof localStorage === 'undefined') return CONFIG_VACIA;
-  try {
-    const crudo = localStorage.getItem(CLAVE);
-    if (!crudo) return CONFIG_VACIA;
-    return { ...CONFIG_VACIA, ...(JSON.parse(crudo) as Partial<ConfigTaller>) };
-  } catch {
-    return CONFIG_VACIA;
-  }
+// La API manda null en los campos vacíos; los inputs quieren ''.
+type ConfigApi = { [K in keyof ConfigTaller]: string | null };
+
+function desdeApi(c: ConfigApi): ConfigTaller {
+  return {
+    nombre: c.nombre ?? '',
+    telefono: c.telefono ?? '',
+    email: c.email ?? '',
+    direccion: c.direccion ?? '',
+  };
 }
 
-export function guardarConfigTaller(config: ConfigTaller): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.setItem(CLAVE, JSON.stringify(config));
-  } catch {
-    // localStorage lleno o bloqueado: la UI igual muestra el
-    // valor en memoria, solo que no sobrevive al refresco.
-  }
+export async function obtenerConfigTaller(): Promise<ConfigTaller> {
+  return desdeApi(await api.get<ConfigApi>('/configuracion'));
+}
+
+export async function guardarConfigTaller(config: ConfigTaller): Promise<ConfigTaller> {
+  return desdeApi(await api.put<ConfigApi>('/configuracion', config));
+}
+
+// Para los comprobantes: si la lectura falla se imprime el
+// encabezado por defecto en vez de romper la pantalla.
+export function useConfigTaller(): ConfigTaller {
+  const [config, setConfig] = useState<ConfigTaller>(CONFIG_VACIA);
+
+  useEffect(() => {
+    let vigente = true;
+    obtenerConfigTaller()
+      .then((c) => vigente && setConfig(c))
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  return config;
 }

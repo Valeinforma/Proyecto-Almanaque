@@ -11,7 +11,7 @@
 // la descripción completa y datos clave (disponibilidad para
 // repuestos / tipo y presupuesto para servicios).
 //
-// El discriminante es 'stock' in item: solo IRepuestoPublico
+// El discriminante es 'disponible' in item: solo IRepuestoPublico
 // lo trae, así el type-narrowing de TS queda explícito.
 // ============================================================
 
@@ -32,8 +32,7 @@ interface DetalleItemProps {
 export default function DetalleItem({ item, onCerrar }: DetalleItemProps) {
   if (!item) return null;
 
-  const esRepuesto = 'stock' in item;
-  const stockBajo = esRepuesto && item.stock <= 3;
+  const esRepuesto = 'disponible' in item;
 
   return (
     <Modal
@@ -83,14 +82,8 @@ export default function DetalleItem({ item, onCerrar }: DetalleItemProps) {
           <>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-texto-2">Disponibilidad</dt>
-              <dd
-                className={`font-medium ${
-                  stockBajo ? 'text-aviso' : 'text-texto'
-                }`}
-              >
-                {stockBajo
-                  ? `¡Quedan ${item.stock}!`
-                  : `En stock · ${item.stock} unidades`}
+              <dd className={`font-medium ${item.disponible ? 'text-exito' : 'text-aviso'}`}>
+                {item.disponible ? 'Disponible' : 'Sin stock'}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">

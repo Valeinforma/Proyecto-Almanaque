@@ -4,9 +4,13 @@ using Backend.Services;
 
 namespace Backend.Dtos;
 
-public record DetalleServicioInput(int ServicioId, int Cantidad);
+public record DetalleServicioInput(
+    int ServicioId,
+    [Range(1, Limites.StockMaximo, ErrorMessage = "La cantidad debe ser mayor a 0")] int Cantidad);
 
-public record DetalleRepuestoInput(int RepuestoId, int Cantidad);
+public record DetalleRepuestoInput(
+    int RepuestoId,
+    [Range(1, Limites.StockMaximo, ErrorMessage = "La cantidad debe ser mayor a 0")] int Cantidad);
 
 public record OrdenCreateDto
 {

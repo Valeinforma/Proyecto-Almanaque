@@ -23,7 +23,7 @@ public record RegistroRequestDto
     public string Nombre { get; init; } = "";
 
     [Required(ErrorMessage = "El email es obligatorio")]
-    [EmailAddress(ErrorMessage = "El email no es válido")]
+    [RegularExpression(@"^\s*[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}\s*$", ErrorMessage = "El email no es válido")]
     [MaxLength(150, ErrorMessage = "El email no puede superar los 150 caracteres")]
     public string Email { get; init; } = "";
 

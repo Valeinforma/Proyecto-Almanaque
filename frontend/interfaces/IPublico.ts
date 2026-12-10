@@ -17,13 +17,14 @@ export interface IServicioPublico {
   imagenUrl: string | null;
 }
 
-// Repuesto activo con stock, mínimo para la vitrina pública.
+// Repuesto activo, mínimo para la vitrina pública. La cantidad
+// en stock es interna: solo se informa si hay o no.
 export interface IRepuestoPublico {
   id: number;
   nombre: string;
   descripcion: string | null;
   precio: number;
-  stock: number;
+  disponible: boolean;
   imagenUrl: string | null;
 }
 

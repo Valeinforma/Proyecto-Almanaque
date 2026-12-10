@@ -28,9 +28,9 @@ export const TIPOS_FACTURA: { valor: TipoFactura; texto: string }[] = [
   { valor: 'A', texto: 'Factura A (responsable inscripto)' },
 ];
 
-// Estados de orden con presupuesto armado: espejo de
-// FacturasController.EstadosFacturables.
-export const ESTADOS_FACTURABLES = ['Presupuestado', 'EnReparacion', 'Listo', 'Entregado'];
+// Solo se facturan trabajos terminados: espejo de
+// FacturasController.EstadosFacturables (vale también para remitos).
+export const ESTADOS_FACTURABLES = ['Listo', 'Entregado'];
 
 // Roles que operan caja y facturación (espejo del backend).
 export const ROLES_FACTURACION = ['Admin', 'Recepcion'] as const;

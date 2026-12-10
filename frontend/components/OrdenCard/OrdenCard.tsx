@@ -5,10 +5,10 @@
 // (DTO OrdenResumenDto): número, cliente, equipo, fecha, costo
 // y badge de estado (SDD §12: OrdenCard).
 //
-// Hoy es solo visual; el link a /ordenes/[id] se habilita en la
-// Parte 5 (cuando exista la pantalla de detalle).
+// Toda la fila es un enlace al detalle de la orden.
 // ============================================================
 
+import Link from 'next/link';
 import { Monitor } from 'lucide-react';
 import { EstadoBadge } from '@/components/Badge/Badge';
 import type { IOrdenResumen } from '@/interfaces/IDashboard';
@@ -16,7 +16,10 @@ import { formatearPesos, formatearFecha } from '@/lib/formato';
 
 export default function OrdenCard({ orden }: { orden: IOrdenResumen }) {
   return (
-    <div className="flex items-center gap-3 border-b border-white/5 px-1 py-3 last:border-0 hover:bg-white/[0.02]">
+    <Link
+      href={`/ordenes/${orden.numeroOrden}`}
+      className="flex items-center gap-3 border-b border-white/5 px-1 py-3 last:border-0 hover:bg-white/[0.02]"
+    >
       {/* Iconito del equipo */}
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-panel-2 text-texto-2 ring-1 ring-white/10">
         <Monitor className="size-4" />
@@ -43,6 +46,6 @@ export default function OrdenCard({ orden }: { orden: IOrdenResumen }) {
           {formatearPesos(orden.costo)}
         </span>
       </div>
-    </div>
+    </Link>
   );
 }

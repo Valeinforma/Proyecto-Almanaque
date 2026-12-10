@@ -65,7 +65,7 @@ public class ServiciosController(AppDbContext db, SupabaseStorageService storage
         var servicio = new Servicio
         {
             Nombre = request.Nombre.Trim(),
-            Descripcion = request.Descripcion,
+            Descripcion = Validaciones.Limpiar(request.Descripcion),
             Precio = request.Precio,
             Activo = request.Activo,
             ImagenUrl = request.ImagenUrl
@@ -92,7 +92,7 @@ public class ServiciosController(AppDbContext db, SupabaseStorageService storage
         var imagenVieja = servicio.ImagenUrl;
 
         servicio.Nombre = request.Nombre.Trim();
-        servicio.Descripcion = request.Descripcion;
+        servicio.Descripcion = Validaciones.Limpiar(request.Descripcion);
         servicio.Precio = request.Precio;
         servicio.Activo = request.Activo;
         servicio.ImagenUrl = request.ImagenUrl;

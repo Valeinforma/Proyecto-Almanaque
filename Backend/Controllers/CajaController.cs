@@ -152,7 +152,7 @@ public class CajaController(AppDbContext db) : ControllerBase
 
         var totales = await CajaCalculos.TotalesAsync(db, caja.Id);
         caja.EfectivoEsperado = CajaCalculos.EfectivoEsperado(caja, totales);
-        caja.MontoContado = request.MontoContado;
+        caja.MontoContado = request.MontoContado!.Value;
         caja.Estado = EstadoCaja.Cerrada;
         caja.FechaCierre = DateTime.UtcNow;
         caja.UsuarioCierreId = UsuarioActualId();

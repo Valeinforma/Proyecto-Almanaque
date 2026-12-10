@@ -22,6 +22,7 @@ public class AppDbContext : DbContext
     public DbSet<FacturaPago> FacturaPagos => Set<FacturaPago>();
     public DbSet<Remito> Remitos => Set<Remito>();
     public DbSet<RemitoItem> RemitoItems => Set<RemitoItem>();
+    public DbSet<ConfiguracionTaller> ConfiguracionTaller => Set<ConfiguracionTaller>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -69,6 +70,12 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Equipo>(entity =>
         {
+            // Un IMEI identifica un solo equipo. Se puede dejar vacío.
+            entity.HasIndex(e => e.Imei)
+                .IsUnique()
+                .HasFilter("imei IS NOT NULL")
+                .HasDatabaseName("ix_equipos_imei");
+
             entity.HasOne(e => e.Cliente)
                 .WithMany(c => c.Equipos)
                 .HasForeignKey(e => e.ClienteId)

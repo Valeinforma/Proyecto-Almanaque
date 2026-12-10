@@ -9,20 +9,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Controllers;
 
-// Facturación de presupuestos: una orden con presupuesto (estado
-// Presupuestado en adelante, sin cancelar) se factura copiando sus
-// líneas como ítems. Los pagos se registran como ingresos en la caja
+// Facturación: una orden terminada (Listo o Entregado) y con importe
+// se factura copiando sus líneas como ítems. Los pagos se registran como ingresos en la caja
 // abierta; anular la factura registra los egresos inversos.
 [ApiController]
 [Route("api/facturas")]
 [Authorize(Roles = "Admin,Recepcion")]
 public class FacturasController(AppDbContext db) : ControllerBase
 {
-    // Estados de orden que ya tienen un presupuesto armado.
+    // Solo se facturan (y se remiten) trabajos terminados.
     public static readonly EstadoOrden[] EstadosFacturables =
     [
-        EstadoOrden.Presupuestado,
-        EstadoOrden.EnReparacion,
         EstadoOrden.Listo,
         EstadoOrden.Entregado
     ];
@@ -76,7 +73,7 @@ public class FacturasController(AppDbContext db) : ControllerBase
             : Ok(Mapear(factura));
     }
 
-    // Órdenes con presupuesto que todavía no tienen factura vigente.
+    // Órdenes terminadas que todavía no tienen factura vigente.
     [HttpGet("pendientes")]
     public async Task<IActionResult> Pendientes()
     {
@@ -117,7 +114,7 @@ public class FacturasController(AppDbContext db) : ControllerBase
         if (!EstadosFacturables.Contains(orden.Estado))
             return BadRequest(new
             {
-                mensaje = $"La orden está en estado '{orden.Estado}': solo se facturan órdenes presupuestadas (Presupuestado, EnReparacion, Listo o Entregado)"
+                mensaje = $"La orden está en estado '{orden.Estado}': solo se facturan órdenes en estado Listo o Entregado"
             });
 
         if (orden.Costo <= 0)

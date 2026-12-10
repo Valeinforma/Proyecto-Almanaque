@@ -47,7 +47,13 @@ public class UsuariosController(AppDbContext db) : ControllerBase
         if (!Roles.Todos.Contains(request.Rol))
             return BadRequest(new { mensaje = $"Rol inválido. Valores permitidos: {string.Join(", ", Roles.Todos)}" });
 
-        var email = request.Email.Trim().ToLower();
+        if (request.Nombre.Trim().Length < 2)
+            return BadRequest(new { mensaje = "El nombre debe tener al menos 2 caracteres" });
+
+        if (!Validaciones.Email(request.Email, out var emailValido))
+            return BadRequest(new { mensaje = Validaciones.MensajeEmail });
+
+        var email = emailValido!;
 
         if (await db.Usuarios.AnyAsync(u => u.Email.ToLower() == email))
             return Conflict(new { mensaje = "Ya existe un usuario con ese email" });
@@ -79,7 +85,14 @@ public class UsuariosController(AppDbContext db) : ControllerBase
         if (!Roles.Todos.Contains(request.Rol))
             return BadRequest(new { mensaje = $"Rol inválido. Valores permitidos: {string.Join(", ", Roles.Todos)}" });
 
+        if (request.Nombre.Trim().Length < 2)
+            return BadRequest(new { mensaje = "El nombre debe tener al menos 2 caracteres" });
+
+        // Un email ya guardado no bloquea la edición (cuentas viejas).
         var email = request.Email.Trim().ToLower();
+
+        if (email != usuario.Email.ToLower() && !Validaciones.Email(email, out _))
+            return BadRequest(new { mensaje = Validaciones.MensajeEmail });
 
         if (await db.Usuarios.AnyAsync(u => u.Email.ToLower() == email && u.Id != id))
             return Conflict(new { mensaje = "Ya existe un usuario con ese email" });

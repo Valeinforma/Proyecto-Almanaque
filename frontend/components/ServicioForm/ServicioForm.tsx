@@ -21,7 +21,9 @@ import { useState } from 'react';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
 import TextArea from '@/components/TextArea/TextArea';
+import CampoDinero from '@/components/CampoDinero/CampoDinero';
 import CampoImagen from '@/components/CampoImagen/CampoImagen';
+import { MENSAJE_MONTO_INVALIDO, montoATexto, parsearMonto } from '@/lib/dinero';
 import { subirImagen } from '@/lib/api';
 import { useSesion } from '@/lib/auth';
 import type { IServicio, IServicioInput } from '@/interfaces/IServicio';
@@ -41,7 +43,7 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
 
   const [nombre, setNombre] = useState(inicial?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
-  const [precio, setPrecio] = useState(inicial ? String(inicial.precio) : '');
+  const [precio, setPrecio] = useState(inicial ? montoATexto(inicial.precio) : '');
   // Sin foto un servicio no puede estar activo (se muestra en la tienda).
   // Quien no sube fotos (Técnico) y no tiene una foto ya cargada no puede
   // activarlo: queda inactivo y el checkbox bloqueado, con el motivo a la vista.
@@ -62,13 +64,17 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
     if (enviando) return;
 
     // ---------- validación ----------
-    const precioNum = Number(precio);
+    const precioNum = parsearMonto(precio);
     if (!nombre.trim()) {
       setErrorLocal('El nombre es obligatorio.');
       return;
     }
-    if (!Number.isFinite(precioNum) || precioNum < 0) {
-      setErrorLocal('El precio debe ser un número mayor o igual a 0.');
+    if (precioNum === null) {
+      setErrorLocal(precio.trim() ? MENSAJE_MONTO_INVALIDO : 'El precio es obligatorio.');
+      return;
+    }
+    if (precioNum < 0 || precioNum > 99999999) {
+      setErrorLocal('El precio debe estar entre 0 y 99.999.999.');
       return;
     }
     // Todo lo activo aparece en la tienda: tiene que tener foto.
@@ -139,15 +145,11 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
         disabled={enviando}
       />
 
-      <Input
-        type="number"
+      <CampoDinero
         label="Precio *"
-        max={99999999}
         valor={precio}
         onChange={setPrecio}
-        placeholder="15000"
-        min={0}
-        step="0.01"
+        placeholder="15.000"
         disabled={enviando}
       />
 

@@ -24,7 +24,7 @@ import ErrorCarga from '@/components/ErrorCarga/ErrorCarga';
 import AccesoRestringido from '@/components/AccesoRestringido/AccesoRestringido';
 import useFacturasApi from '@/hooks/useFacturasApi';
 import { useSesion } from '@/lib/auth';
-import { obtenerConfigTaller } from '@/lib/configuracion';
+import { useConfigTaller } from '@/lib/configuracion';
 import { formatearFechaHora, formatearPesos } from '@/lib/formato';
 import { ETIQUETAS_METODO } from '@/types/facturacion';
 import type { IFactura } from '@/interfaces/IFacturacion';
@@ -40,7 +40,7 @@ export default function FacturaDetalle({ id }: { id: number }) {
 function Comprobante({ id, esAdmin }: { id: number; esAdmin: boolean }) {
   const router = useRouter();
   const { obtenerFactura, anularFactura } = useFacturasApi({ autoCargar: false });
-  const [taller] = useState(obtenerConfigTaller);
+  const taller = useConfigTaller();
 
   const [factura, setFactura] = useState<IFactura | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -185,7 +185,7 @@ function Comprobante({ id, esAdmin }: { id: number; esAdmin: boolean }) {
           <div className="sm:text-right">
             <p className="text-xs uppercase tracking-wide text-texto-2 print:text-black/70">Orden</p>
             <Link
-              href={`/ordenes/${factura.ordenId}`}
+              href={`/ordenes/${factura.ordenNumero}`}
               className="font-mono text-primario hover:underline print:text-black"
             >
               {factura.ordenNumero}

@@ -44,6 +44,7 @@ public class DashboardController(AppDbContext db) : ControllerBase
             TotalServiciosActivos: await db.Servicios.CountAsync(s => s.Activo),
             TotalRepuestosActivos: await db.Repuestos.CountAsync(r => r.Activo),
             OrdenesRecientes: ordenes
+                .Where(o => o.Estado != EstadoOrden.Cancelado)
                 .OrderByDescending(o => o.Id)
                 .Take(5)
                 .Select(o => new OrdenResumenDto(

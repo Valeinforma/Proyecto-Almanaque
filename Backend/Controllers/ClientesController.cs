@@ -80,13 +80,19 @@ public class ClientesController(AppDbContext db) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Crear([FromBody] ClienteCreateDto request)
     {
+        if (!Validaciones.Telefono(request.Telefono, out var telefono))
+            return BadRequest(new { mensaje = Validaciones.MensajeTelefono });
+
+        if (!Validaciones.Email(request.Email, out var email))
+            return BadRequest(new { mensaje = Validaciones.MensajeEmail });
+
         var cliente = new Cliente
         {
             Nombre = request.Nombre.Trim(),
             Apellido = request.Apellido.Trim(),
-            Telefono = request.Telefono,
-            Email = request.Email,
-            Direccion = request.Direccion
+            Telefono = telefono,
+            Email = email,
+            Direccion = Validaciones.Limpiar(request.Direccion)
         };
 
         db.Clientes.Add(cliente);
@@ -107,11 +113,17 @@ public class ClientesController(AppDbContext db) : ControllerBase
         if (cliente is null)
             return NotFound(new { mensaje = "Cliente no encontrado" });
 
+        if (!Validaciones.Telefono(request.Telefono, out var telefono))
+            return BadRequest(new { mensaje = Validaciones.MensajeTelefono });
+
+        if (!Validaciones.Email(request.Email, out var email))
+            return BadRequest(new { mensaje = Validaciones.MensajeEmail });
+
         cliente.Nombre = request.Nombre.Trim();
         cliente.Apellido = request.Apellido.Trim();
-        cliente.Telefono = request.Telefono;
-        cliente.Email = request.Email;
-        cliente.Direccion = request.Direccion;
+        cliente.Telefono = telefono;
+        cliente.Email = email;
+        cliente.Direccion = Validaciones.Limpiar(request.Direccion);
 
         await db.SaveChangesAsync();
 

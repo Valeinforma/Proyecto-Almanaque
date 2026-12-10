@@ -10,7 +10,8 @@
 
 import { useEffect, useState } from 'react';
 import Button from '@/components/Button/Button';
-import Input from '@/components/Input/Input';
+import CampoDinero from '@/components/CampoDinero/CampoDinero';
+import { MENSAJE_MONTO_INVALIDO, parsearMonto } from '@/lib/dinero';
 import AccesoRestringido from '@/components/AccesoRestringido/AccesoRestringido';
 import { api } from '@/lib/api';
 import { useSesion } from '@/lib/auth';
@@ -52,8 +53,12 @@ function Ajuste() {
   }, []);
 
   function armar(): IAjustePrecios | null {
-    const n = Number(valor);
-    if (!valor.trim() || !Number.isFinite(n) || n === 0) {
+    const n = parsearMonto(valor);
+    if (valor.trim() && n === null) {
+      setError(MENSAJE_MONTO_INVALIDO);
+      return null;
+    }
+    if (!n) {
       setError('Ingresá un valor distinto de 0 (negativo para bajar precios).');
       return null;
     }
@@ -139,12 +144,12 @@ function Ajuste() {
             </select>
           </label>
 
-          <Input
-            type="number"
-            label={modo === 'Porcentaje' ? 'Porcentaje (ej. 10 o -5)' : 'Monto (ej. 500 o -200)'}
+          <CampoDinero
+            label={modo === 'Porcentaje' ? 'Porcentaje (ej. 10 o -5)' : 'Monto (ej. 1.500 o -200)'}
             valor={valor}
             onChange={cambiar(setValor)}
-            step="0.01"
+            permitirNegativo
+            enPesos={modo === 'MontoFijo'}
           />
 
           <label className="flex flex-col gap-1.5 text-xs font-medium text-texto-2">

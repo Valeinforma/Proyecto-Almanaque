@@ -19,7 +19,7 @@ import Cargando from '@/components/Cargando/Cargando';
 import ErrorCarga from '@/components/ErrorCarga/ErrorCarga';
 import { api } from '@/lib/api';
 import { useSesion } from '@/lib/auth';
-import { obtenerConfigTaller } from '@/lib/configuracion';
+import { useConfigTaller } from '@/lib/configuracion';
 import { formatearFechaHora, formatearPesos } from '@/lib/formato';
 import type { IRemito } from '@/interfaces/IRemito';
 
@@ -27,7 +27,7 @@ export default function RemitoDetalle({ id }: { id: number }) {
   const sesion = useSesion();
   const router = useRouter();
   const esAdmin = sesion?.rol === 'Admin';
-  const [taller] = useState(obtenerConfigTaller);
+  const taller = useConfigTaller();
 
   const [remito, setRemito] = useState<IRemito | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -153,7 +153,7 @@ export default function RemitoDetalle({ id }: { id: number }) {
           <div className="sm:text-right">
             <p className="text-xs uppercase tracking-wide text-texto-2 print:text-black/70">Orden</p>
             <Link
-              href={`/ordenes/${remito.ordenId}`}
+              href={`/ordenes/${remito.ordenNumero}`}
               className="font-mono text-primario hover:underline print:text-black"
             >
               {remito.ordenNumero}

@@ -8,8 +8,8 @@ namespace Backend.Controllers;
 /// <summary>
 /// Catálogo PÚBLICO para la pantalla de inicio del frontend.
 /// No requiere sesión (AllowAnonymous): expone únicamente los
-/// servicios activos y los repuestos activos con stock, con los
-/// mínimos campos necesarios para mostrarlos como vitrina.
+/// servicios y repuestos activos, con los mínimos campos necesarios
+/// para mostrarlos como vitrina. Nunca informa cantidades de stock.
 /// Los endpoints internos (/api/servicios, /api/repuestos)
 /// conservan sus roles: esto es solo lectura de vitrina.
 /// </summary>
@@ -20,7 +20,7 @@ public class CatalogoPublicoController(AppDbContext db) : ControllerBase
 {
     /// <summary>
     /// Devuelve el catálogo público: servicios ofrecidos y
-    /// repuestos disponibles (activos y con stock).
+    /// repuestos, indicando solo si hay o no disponibilidad.
     /// </summary>
     [HttpGet("catalogo")]
     public async Task<IActionResult> Catalogo()
@@ -39,11 +39,10 @@ public class CatalogoPublicoController(AppDbContext db) : ControllerBase
             })
             .ToListAsync();
 
-        // Los repuestos sin stock no se muestran en la vitrina
-        // (solo se venden cuando hay unidades).
+        // El inventario es interno: se publica "disponible", no la cantidad.
         var repuestos = await db.Repuestos
             .AsNoTracking()
-            .Where(r => r.Activo && r.Stock > 0)
+            .Where(r => r.Activo)
             .OrderBy(r => r.Nombre)
             .Select(r => new
             {
@@ -51,7 +50,7 @@ public class CatalogoPublicoController(AppDbContext db) : ControllerBase
                 r.Nombre,
                 r.Descripcion,
                 r.Precio,
-                r.Stock,
+                Disponible = r.Stock > 0,
                 r.ImagenUrl
             })
             .ToListAsync();

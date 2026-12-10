@@ -4,7 +4,7 @@
 // hooks/useOrdenDetalleApi.ts — DETALLE DE UNA ORDEN
 // ------------------------------------------------------------
 // A diferencia del hook de LISTADO (useOrdenesApi), éste carga
-// UNA orden por id + los catálogos que el detalle necesita, y
+// UNA orden (por número ORD-000044, o por id en enlaces viejos) + los catálogos que el detalle necesita, y
 // tras cada operación RECARGA (el backend recalcula costo,
 // fechas y stock — la única fuente de verdad es la API).
 //
@@ -32,7 +32,7 @@ import type {
 import type { IRepuesto } from '@/interfaces/IRepuesto';
 import type { IServicio } from '@/interfaces/IServicio';
 
-export default function useOrdenDetalleApi(id: number) {
+export default function useOrdenDetalleApi(referencia: string) {
   const [orden, setOrden] = useState<IOrden | null>(null);
   const [servicios, setServicios] = useState<IServicio[]>([]);
   const [repuestos, setRepuestos] = useState<IRepuesto[]>([]);
@@ -45,7 +45,11 @@ export default function useOrdenDetalleApi(id: number) {
   // invoca `obtener` (que llama a éste).
   const traerTodo = useCallback((): Promise<void> => {
     return Promise.all([
-      api.get<IOrden>(`/ordenes/${id}`),
+      api.get<IOrden>(
+        /^\d+$/.test(referencia)
+          ? `/ordenes/${referencia}`
+          : `/ordenes/numero/${encodeURIComponent(referencia)}`
+      ),
       api.get<IServicio[]>('/servicios'),
       // El inventario es solo de Admin y Tecnico.
       tieneRol('Admin', 'Tecnico')
@@ -61,7 +65,10 @@ export default function useOrdenDetalleApi(id: number) {
       .catch((e: unknown) => {
         setError(e instanceof Error ? e.message : 'Ocurrió un error desconocido');
       });
-  }, [id]);
+  }, [referencia]);
+
+  // Las escrituras van siempre por id (el de la orden ya cargada).
+  const id = orden?.id;
 
   // Carga inicial (con spinner) + recarga pública (Reintentar).
   const obtener = useCallback((): Promise<void> => {

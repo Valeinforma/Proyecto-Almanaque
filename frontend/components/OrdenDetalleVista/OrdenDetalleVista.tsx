@@ -12,9 +12,9 @@
 // Rol Recepcion: GET /repuestos es Admin/Tecnico → los paneles
 // de repuestos se ocultan (el backend igual rechazaría 403).
 //
-// Facturación: con presupuesto (Presupuestado en adelante) y sin
-// factura, Admin/Recepción ven "Facturar". Ya facturada, el
-// presupuesto queda congelado: no se agregan/quitan líneas ni se
+// Facturación: Admin/Recepción ven "Facturar"; se habilita con la
+// orden Lista o Entregada (si no, el botón explica el motivo).
+// Ya facturada, el presupuesto queda congelado: no se agregan/quitan líneas ni se
 // elimina la orden (el backend también lo bloquea).
 // ============================================================
 
@@ -125,11 +125,16 @@ export default function OrdenDetalleVista() {
     .join(' ');
 
   const facturada = orden.facturaId !== null;
-  const puedeFacturar =
+  const muestraFacturar =
     !facturada &&
-    orden.costo > 0 &&
-    ESTADOS_FACTURABLES.includes(orden.estado) &&
+    orden.estado !== 'Cancelado' &&
     (sesion?.rol === 'Admin' || sesion?.rol === 'Recepcion');
+  const motivoNoFactura = !ESTADOS_FACTURABLES.includes(orden.estado)
+    ? 'Se factura cuando la orden está Lista o Entregada.'
+    : orden.costo <= 0
+      ? 'La orden no tiene un importe para facturar.'
+      : null;
+  const puedeFacturar = muestraFacturar && motivoNoFactura === null;
 
   // Cambio de estado: un único paso "hacia adelante" en el flujo
   // y Cancelar como rama lateral (TRANSICIONES en types/estados).
@@ -184,8 +189,14 @@ export default function OrdenDetalleVista() {
                 Facturada · {orden.facturaNumero}
               </Link>
             )}
-            {puedeFacturar && (
-              <Button tamano="sm" onClick={() => setFacturando(true)}>
+            {muestraFacturar && (
+              <Button
+                tamano="sm"
+                onClick={() => setFacturando(true)}
+                disabled={!puedeFacturar}
+                title={motivoNoFactura ?? undefined}
+                aria-describedby={motivoNoFactura ? 'motivo-no-factura' : undefined}
+              >
                 <Receipt className="size-4" />
                 Facturar
               </Button>
@@ -202,6 +213,12 @@ export default function OrdenDetalleVista() {
             )}
           </div>
         </div>
+
+        {muestraFacturar && motivoNoFactura && (
+          <p id="motivo-no-factura" className="mt-2 text-right text-xs text-texto-2">
+            {motivoNoFactura}
+          </p>
+        )}
 
         {/* Stepper de estados */}
         <div className="mt-5">
@@ -583,7 +600,7 @@ export default function OrdenDetalleVista() {
       <Modal
         abierto={facturando}
         onCerrar={() => setFacturando(false)}
-        titulo="Facturar presupuesto"
+        titulo="Facturar orden"
       >
         {facturando && (
           <FacturaForm

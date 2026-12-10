@@ -18,7 +18,9 @@ import { useEffect, useState } from 'react';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
 import TextArea from '@/components/TextArea/TextArea';
+import CampoDinero from '@/components/CampoDinero/CampoDinero';
 import CampoImagen from '@/components/CampoImagen/CampoImagen';
+import { MENSAJE_MONTO_INVALIDO, montoATexto, parsearMonto } from '@/lib/dinero';
 import { api, subirImagen } from '@/lib/api';
 import type { IRepuesto, IRepuestoInput } from '@/interfaces/IRepuesto';
 
@@ -33,7 +35,7 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
   const [marca, setMarca] = useState(inicial?.marca ?? '');
   const [marcas, setMarcas] = useState<string[]>([]);
-  const [precio, setPrecio] = useState(inicial ? String(inicial.precio) : '');
+  const [precio, setPrecio] = useState(inicial ? montoATexto(inicial.precio) : '');
   const [stock, setStock] = useState(inicial ? String(inicial.stock) : '0');
   const [activo, setActivo] = useState(inicial?.activo ?? true);
 
@@ -59,15 +61,19 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
     if (enviando) return;
 
     // ---------- validación ----------
-    const precioNum = Number(precio);
+    const precioNum = parsearMonto(precio);
     const stockNum = Number(stock);
 
     if (!nombre.trim()) {
       setErrorLocal('El nombre es obligatorio.');
       return;
     }
-    if (!Number.isFinite(precioNum) || precioNum < 0) {
-      setErrorLocal('El precio debe ser un número mayor o igual a 0.');
+    if (precioNum === null) {
+      setErrorLocal(precio.trim() ? MENSAJE_MONTO_INVALIDO : 'El precio es obligatorio.');
+      return;
+    }
+    if (precioNum < 0 || precioNum > 99999999) {
+      setErrorLocal('El precio debe estar entre 0 y 99.999.999.');
       return;
     }
     if (!Number.isInteger(stockNum) || stockNum < 0) {
@@ -153,15 +159,11 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input
-          type="number"
+        <CampoDinero
           label="Precio *"
-          max={99999999}
           valor={precio}
           onChange={setPrecio}
-          placeholder="25000"
-          min={0}
-          step="0.01"
+          placeholder="25.000"
           disabled={enviando}
         />
         <Input

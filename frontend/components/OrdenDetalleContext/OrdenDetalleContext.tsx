@@ -87,10 +87,11 @@ const MAX_OBSERVACIONES = 10000;
 const OrdenDetalleContext = createContext<OrdenDetalleContextValue | null>(null);
 
 export function OrdenDetalleProvider({
-  id,
+  referencia,
   children,
 }: {
-  id: number;
+  // Número de orden (ORD-000044) o id tomado de la URL.
+  referencia: string;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -106,7 +107,7 @@ export function OrdenDetalleProvider({
     cambiarEstado,
     reemplazarDetalles,
     eliminarOrden,
-  } = useOrdenDetalleApi(id);
+  } = useOrdenDetalleApi(referencia);
 
   // Modales: uno por tarea (null/false = cerrado).
   const [editando, setEditando] = useState(false);

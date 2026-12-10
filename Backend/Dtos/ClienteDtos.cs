@@ -15,7 +15,6 @@ public record ClienteCreateDto
     [MaxLength(30, ErrorMessage = "El teléfono no puede superar los 30 caracteres")]
     public string? Telefono { get; init; }
 
-    [EmailAddress(ErrorMessage = "El email no es válido")]
     [MaxLength(150, ErrorMessage = "El email no puede superar los 150 caracteres")]
     public string? Email { get; init; }
 
@@ -36,7 +35,6 @@ public record ClienteUpdateDto
     [MaxLength(30, ErrorMessage = "El teléfono no puede superar los 30 caracteres")]
     public string? Telefono { get; init; }
 
-    [EmailAddress(ErrorMessage = "El email no es válido")]
     [MaxLength(150, ErrorMessage = "El email no puede superar los 150 caracteres")]
     public string? Email { get; init; }
 

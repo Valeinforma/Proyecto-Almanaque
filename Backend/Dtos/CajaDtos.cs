@@ -16,9 +16,11 @@ public record CajaAbrirDto
 public record CajaCerrarDto
 {
     // Efectivo contado físicamente en el arqueo.
+    // Obligatorio: si faltara se cerraría la caja con $0 contado.
+    [Required(ErrorMessage = "Ingresá el efectivo contado")]
     [Range(0d, 999999999d,
         ErrorMessage = "El efectivo contado debe estar entre 0 y 999.999.999")]
-    public decimal MontoContado { get; init; }
+    public decimal? MontoContado { get; init; }
 
     [MaxLength(500, ErrorMessage = "Las observaciones no pueden superar los 500 caracteres")]
     public string? Observaciones { get; init; }
