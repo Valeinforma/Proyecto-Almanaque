@@ -10,10 +10,8 @@
 //   1. valida en cliente (campos obligatorios, claves iguales,
 //      mínimo 6 caracteres — mismo criterio que el backend)
 //   2. POST /api/auth/registro → el backend crea el usuario con
-//      rol Recepcion (el rol NUNCA se envía desde acá) y responde
-//      { id, nombre, email, rol }
-//   3. registrarse() (lib/auth.ts) guarda la sesión → replace a
-//      /dashboard: el usuario queda ingresado directamente
+//      rol Recepcion (el rol NUNCA se envía desde acá), INACTIVO
+//   3. se muestra el aviso: un Admin tiene que activar la cuenta
 //   4. email repetido → ApiError 409 con el mensaje del backend
 //
 // Si alguien llega acá ya con sesión → al dashboard (igual que
@@ -38,6 +36,7 @@ export default function RegistroPage() {
   const [repetirClave, setRepetirClave] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendiente, setPendiente] = useState<string | null>(null);
 
   // Ya con sesión → no tiene sentido registrar otra cuenta acá.
   useEffect(() => {
@@ -66,10 +65,7 @@ export default function RegistroPage() {
     setEnviando(true);
 
     try {
-      // El backend fija el rol (Recepcion) y devuelve la sesión.
-      await registrarse(nombre.trim(), email.trim(), clave);
-      // Registro OK → sesión guardada por lib/auth.ts.
-      router.replace('/dashboard');
+      setPendiente(await registrarse(nombre.trim(), email.trim(), clave));
     } catch (err) {
       const mensaje =
         err instanceof Error && err.message
@@ -104,12 +100,11 @@ export default function RegistroPage() {
 
         <div className="relative">
           <p className="max-w-md text-3xl font-semibold leading-tight text-texto">
-            Creá tu cuenta y empezá a operar hoy mismo.
+            Pedí tu cuenta del taller.
           </p>
           <p className="mt-4 max-w-md text-sm text-texto-2">
-            El registro da de alta una cuenta de recepción: podés
-            recibir equipos, registrar clientes y dar seguimiento a
-            las órdenes del taller.
+            El registro crea una cuenta de recepción. Un administrador
+            tiene que activarla antes de que puedas ingresar.
           </p>
         </div>
 
@@ -129,13 +124,22 @@ export default function RegistroPage() {
             <span className="text-lg font-bold">TECHFIX</span>
           </div>
 
+          {pendiente ? (
+            <p
+              role="status"
+              className="rounded-lg border border-exito/30 bg-exito/10 px-4 py-3 text-sm text-exito"
+            >
+              {pendiente}
+            </p>
+          ) : (
+            <>
           <h1 className="text-2xl font-semibold text-texto">Crear cuenta</h1>
           <p className="mt-1 text-sm text-texto-2">
             Completá tus datos para registrarte en el sistema.
           </p>
 
-          {/* Alta con Google: el backend crea la cuenta con rol
-              Recepcion si el email todavía no existe. */}
+          {/* Alta con Google: si el email no existe, el backend crea la
+              cuenta (rol Recepcion) pendiente de activación. */}
           <div className="mt-8">
             <BotonGoogle texto="Registrarse con Google" onError={setError} />
           </div>
@@ -199,6 +203,8 @@ export default function RegistroPage() {
               Crear cuenta
             </Button>
           </form>
+            </>
+          )}
 
           {/* Volver al login. */}
           <Link

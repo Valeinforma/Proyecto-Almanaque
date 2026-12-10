@@ -70,28 +70,22 @@ export function cerrarSesion(): void {
 }
 
 // Registro público (pantalla /registro): POST /api/auth/registro.
-// El backend crea el usuario con rol Recepcion y responde con el
-// MISMO shape que el login → acá solo guardamos la sesión.
+// La cuenta queda pendiente de que un Admin la active, así que no
+// hay sesión: devuelve el mensaje del backend para mostrarlo.
 // Lanza ApiError(409, 'Ya existe un usuario con ese email') si el
 // email está tomado, o ApiError(400, ...) si la validación falla.
 export async function registrarse(
   nombre: string,
   email: string,
   password: string
-): Promise<ISesionUsuario> {
-  const sesion = await api.post<ISesionUsuario>('/auth/registro', {
+): Promise<string> {
+  const { mensaje } = await api.post<{ mensaje: string }>('/auth/registro', {
     nombre,
     email,
     password,
   });
 
-  // Misma sanidad que en iniciarSesion: sin id no hay sesión.
-  if (!sesion || typeof sesion.id !== 'number') {
-    throw new Error('Respuesta de registro inválida');
-  }
-
-  guardarSesion(sesion);
-  return sesion;
+  return mensaje;
 }
 
 // ---------- Google (Firebase) ----------

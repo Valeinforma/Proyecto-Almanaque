@@ -563,7 +563,9 @@ function MovimientoForm({
   onGuardar: (datos: IMovimientoCajaInput) => Promise<void>;
   onCancelar: () => void;
 }) {
-  const [tipo, setTipo] = useState<TipoMovimientoCaja>('Egreso');
+  // Los egresos son solo del Admin (el backend lo exige).
+  const esAdmin = useSesion()?.rol === 'Admin';
+  const [tipo, setTipo] = useState<TipoMovimientoCaja>(esAdmin ? 'Egreso' : 'Ingreso');
   const [metodo, setMetodo] = useState<MetodoPago>('Efectivo');
   const [monto, setMonto] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -608,7 +610,7 @@ function MovimientoForm({
           valor={tipo}
           onChange={(v) => setTipo(v as TipoMovimientoCaja)}
           opciones={[
-            { valor: 'Egreso', texto: 'Egreso (sale dinero)' },
+            ...(esAdmin ? [{ valor: 'Egreso', texto: 'Egreso (sale dinero)' }] : []),
             { valor: 'Ingreso', texto: 'Ingreso (entra dinero)' },
           ]}
           disabled={enviando}

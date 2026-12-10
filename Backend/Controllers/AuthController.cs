@@ -10,7 +10,8 @@ namespace Backend.Controllers;
 public class AuthController(
     AuthService authService,
     FirebaseAuthService firebase,
-    TokenService tokens) : ControllerBase
+    TokenService tokens,
+    LimiteIntentos intentos) : ControllerBase
 {
     private UsuarioInfoDto ConToken(UsuarioInfoDto usuario)
         => usuario with { Token = tokens.Crear(usuario.Id) };
@@ -19,27 +20,38 @@ public class AuthController(
     [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
     {
+        // Fuerza bruta: tras varios fallos seguidos el email se bloquea un rato.
+        // La respuesta es la misma exista o no la cuenta.
+        if (intentos.Bloqueado(request.Email, out var minutos))
+            return StatusCode(
+                StatusCodes.Status429TooManyRequests,
+                new { mensaje = $"Demasiados intentos fallidos. Probá de nuevo en {minutos} min." });
+
         var usuario = await authService.LoginAsync(request);
 
         if (usuario is null)
+        {
+            intentos.RegistrarFallo(request.Email);
             return Unauthorized(new { mensaje = "Credenciales incorrectas" });
+        }
 
+        intentos.Limpiar(request.Email);
         return Ok(ConToken(usuario));
     }
 
-    // Registro público (pantalla /registro): crea un usuario con rol
-    // Recepcion y responde con la MISMA forma que el login, así el
-    // frontend puede guardar la sesión sin un paso extra.
+    // Registro público (pantalla /registro): crea un usuario Recepcion
+    // INACTIVO y no entrega token. Entra recién cuando un Admin lo activa.
     [HttpPost("registro")]
     [AllowAnonymous]
     public async Task<IActionResult> Registro([FromBody] RegistroRequestDto request)
     {
-        var usuario = await authService.RegistroAsync(request);
-
-        if (usuario is null)
+        if (!await authService.RegistroAsync(request))
             return Conflict(new { mensaje = "Ya existe un usuario con ese email" });
 
-        return Ok(ConToken(usuario));
+        return Accepted(new
+        {
+            mensaje = "Cuenta creada. Un administrador tiene que activarla antes de que puedas ingresar."
+        });
     }
 
     // Login / registro con Google (Firebase).
@@ -59,7 +71,7 @@ public class AuthController(
         if (usuario is null)
             return StatusCode(
                 StatusCodes.Status403Forbidden,
-                new { mensaje = "Tu usuario está inactivo. Contactá al administrador." });
+                new { mensaje = "Tu cuenta está pendiente de activación o fue desactivada. Pedile a un administrador que la habilite." });
 
         return Ok(ConToken(usuario));
     }

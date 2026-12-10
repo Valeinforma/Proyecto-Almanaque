@@ -168,6 +168,12 @@ public class CajaController(AppDbContext db) : ControllerBase
     [HttpPost("movimientos")]
     public async Task<IActionResult> RegistrarMovimiento([FromBody] MovimientoCajaCreateDto request)
     {
+        // Sacar dinero de la caja es solo del Admin.
+        if (request.Tipo == TipoMovimientoCaja.Egreso && !User.IsInRole(Roles.Admin))
+            return StatusCode(
+                StatusCodes.Status403Forbidden,
+                new { mensaje = "Solo un administrador puede registrar egresos de caja" });
+
         var caja = await CajaCalculos.ObtenerAbiertaAsync(db);
 
         if (caja is null)

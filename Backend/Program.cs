@@ -32,6 +32,10 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddSingleton<LimiteIntentos>();
+
+// No anunciar el servidor en las respuestas.
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 
 builder.Services.AddAuthentication(TokenAuthenticationHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, TokenAuthenticationHandler>(
@@ -158,6 +162,17 @@ using (var scope = app.Services.CreateScope())
 // no hay candado "Authorize": la API responde sin header.
 app.UseSwagger();
 app.UseSwaggerUI();
+
+// Cabeceras de seguridad en todas las respuestas.
+app.Use(async (contexto, siguiente) =>
+{
+    var cabeceras = contexto.Response.Headers;
+    cabeceras.XContentTypeOptions = "nosniff";
+    cabeceras.XFrameOptions = "DENY";
+    cabeceras["Referrer-Policy"] = "no-referrer";
+    cabeceras.StrictTransportSecurity = "max-age=31536000";
+    await siguiente();
+});
 
 app.UseCors("Frontend");
 

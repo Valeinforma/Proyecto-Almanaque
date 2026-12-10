@@ -97,6 +97,14 @@ public class UsuariosController(AppDbContext db) : ControllerBase
         if (await db.Usuarios.AnyAsync(u => u.Email.ToLower() == email && u.Id != id))
             return Conflict(new { mensaje = "Ya existe un usuario con ese email" });
 
+        // Sin ningún Admin activo nadie podría volver a administrar el sistema.
+        var dejaDeSerAdmin = usuario.Rol == Roles.Admin && usuario.Activo
+            && (request.Rol != Roles.Admin || !request.Activo);
+
+        if (dejaDeSerAdmin
+            && !await db.Usuarios.AnyAsync(u => u.Id != id && u.Activo && u.Rol == Roles.Admin))
+            return BadRequest(new { mensaje = "Es el único administrador activo: nombrá otro antes de cambiarle el rol o desactivarlo" });
+
         usuario.Nombre = request.Nombre.Trim();
         usuario.Email = email;
         usuario.Rol = request.Rol;
@@ -133,6 +141,9 @@ public class UsuariosController(AppDbContext db) : ControllerBase
 
         if (tieneCaja)
             return Conflict(new { mensaje = "No se puede eliminar: el usuario tiene facturas o movimientos de caja (podés desactivarlo)" });
+
+        if (await db.Remitos.AnyAsync(r => r.UsuarioId == id))
+            return Conflict(new { mensaje = "No se puede eliminar: el usuario emitió remitos (podés desactivarlo)" });
 
         db.Usuarios.Remove(usuario);
         await db.SaveChangesAsync();

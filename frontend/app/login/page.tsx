@@ -127,7 +127,7 @@ export default function LoginPage() {
           </p>
 
           {/* Login con Google (Firebase). Si el email no existe en el
-              sistema, el backend crea la cuenta con rol Recepcion. */}
+              sistema, la cuenta queda pendiente de que un Admin la active. */}
           <div className="mt-8">
             <BotonGoogle onError={setError} />
           </div>

@@ -28,16 +28,16 @@ public class AuthService(AppDbContext db)
     /// El rol SIEMPRE es Recepcion (no se acepta del cliente) para
     /// que nadie pueda auto-asignarse Admin/Tecnico.
     /// Devuelve:
-    ///   · null si el email ya existe (el controller responde 409)
-    ///   · el DTO de sesión si todo salió bien (mismo shape que el
-    ///     login, para que el frontend guarde la sesión igual)
+    /// La cuenta queda INACTIVA hasta que un Admin la active en
+    /// Usuarios: el registro es público y da acceso a datos del taller.
+    /// Devuelve false si el email ya existe (el controller responde 409).
     /// </summary>
-    public async Task<UsuarioInfoDto?> RegistroAsync(RegistroRequestDto request)
+    public async Task<bool> RegistroAsync(RegistroRequestDto request)
     {
         var email = request.Email.Trim().ToLower();
 
         if (await db.Usuarios.AnyAsync(u => u.Email.ToLower() == email))
-            return null;
+            return false;
 
         var usuario = new Usuario
         {
@@ -45,13 +45,13 @@ public class AuthService(AppDbContext db)
             Email = email,
             PasswordHash = HashPassword(request.Password),
             Rol = Roles.Recepcion,
-            Activo = true
+            Activo = false
         };
 
         db.Usuarios.Add(usuario);
         await db.SaveChangesAsync();
 
-        return new UsuarioInfoDto(usuario.Id, usuario.Nombre, usuario.Email, usuario.Rol);
+        return true;
     }
 
     /// <summary>
@@ -79,9 +79,9 @@ public class AuthService(AppDbContext db)
     /// <summary>
     /// Login con Google: el email ya viene VERIFICADO por Firebase
     /// (FirebaseAuthService valida el ID token). Si la cuenta no
-    /// existe se crea con rol Recepcion — mismo criterio que el
-    /// registro público. Devuelve null solo si el usuario existe
-    /// pero está inactivo (el controller responde 403).
+    /// existe se crea con rol Recepcion e inactiva — mismo criterio
+    /// que el registro público. Devuelve null si el usuario está
+    /// inactivo (el controller responde 403).
     /// </summary>
     public async Task<UsuarioInfoDto?> LoginConGoogleAsync(GoogleUser google)
     {
@@ -102,7 +102,8 @@ public class AuthService(AppDbContext db)
                 // asigne contraseña desde Usuarios.
                 PasswordHash = HashPassword(Guid.NewGuid().ToString()),
                 Rol = Roles.Recepcion,
-                Activo = true
+                // Igual que el registro: la activa un Admin.
+                Activo = false
             };
 
             db.Usuarios.Add(usuario);
