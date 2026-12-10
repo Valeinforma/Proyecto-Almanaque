@@ -13,6 +13,21 @@ namespace Backend.Controllers;
 [Authorize(Roles = "Admin,Tecnico,Recepcion")]
 public class ClientesController(AppDbContext db) : ControllerBase
 {
+    // Mensaje que dice de quién es el email; null si está libre o vacío.
+    private async Task<string?> EmailRepetidoAsync(string? email)
+    {
+        if (email is null)
+            return null;
+
+        var otro = await db.Clientes
+            .AsNoTracking()
+            .Where(c => c.Email != null && c.Email.ToLower() == email)
+            .Select(c => c.Nombre + " " + c.Apellido)
+            .FirstOrDefaultAsync();
+
+        return otro is null ? null : $"Ese email ya está cargado en el cliente {otro}";
+    }
+
     [HttpGet]
     public async Task<IActionResult> Listar(
         [FromQuery] string? search,
@@ -86,6 +101,9 @@ public class ClientesController(AppDbContext db) : ControllerBase
         if (!Validaciones.Email(request.Email, out var email))
             return BadRequest(new { mensaje = Validaciones.MensajeEmail });
 
+        if (await EmailRepetidoAsync(email) is { } repetido)
+            return Conflict(new { mensaje = repetido });
+
         var cliente = new Cliente
         {
             Nombre = request.Nombre.Trim(),
@@ -118,6 +136,11 @@ public class ClientesController(AppDbContext db) : ControllerBase
 
         if (!Validaciones.Email(request.Email, out var email))
             return BadRequest(new { mensaje = Validaciones.MensajeEmail });
+
+        // Solo si cambia el email: los repetidos viejos se pueden seguir editando.
+        if (!string.Equals(cliente.Email, email, StringComparison.OrdinalIgnoreCase)
+            && await EmailRepetidoAsync(email) is { } repetido)
+            return Conflict(new { mensaje = repetido });
 
         cliente.Nombre = request.Nombre.Trim();
         cliente.Apellido = request.Apellido.Trim();

@@ -43,6 +43,7 @@ import useEquiposApi from '@/hooks/useEquiposApi';
 import useTecnicosApi from '@/hooks/useTecnicosApi';
 import useOrdenesApi from '@/hooks/useOrdenesApi';
 import { useSesion } from '@/lib/auth';
+import { hoyISO } from '@/lib/fechas';
 import type { IClienteInput } from '@/interfaces/ICliente';
 import type { IEquipoInput } from '@/interfaces/IEquipo';
 import type { IOrdenInput } from '@/interfaces/IOrden';
@@ -142,6 +143,14 @@ export default function NuevaOrdenPage() {
       setErrorLocal('Elegí el técnico responsable.');
       return;
     }
+    if (!problema.trim()) {
+      setErrorLocal('Describí el problema reportado por el cliente.');
+      return;
+    }
+    if (fechaEstimada && fechaEstimada < hoyISO()) {
+      setErrorLocal('La fecha estimada de entrega no puede ser anterior a hoy.');
+      return;
+    }
 
     setErrorLocal(null);
     setErrorBackend(null);
@@ -150,7 +159,7 @@ export default function NuevaOrdenPage() {
     const datos: IOrdenInput = {
       equipoId: Number(equipoId),
       usuarioId: Number(usuarioId),
-      problemaReportado: problema.trim() || null,
+      problemaReportado: problema.trim(),
       fechaEstimada: fechaEstimada || null,
       observaciones: observaciones.trim() || null,
     };
@@ -197,6 +206,7 @@ export default function NuevaOrdenPage() {
           </div>
         ) : (
           <form
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
               void alEnviar();
@@ -263,7 +273,7 @@ export default function NuevaOrdenPage() {
             )}
 
             <TextArea
-              label="Problema reportado"
+              label="Problema reportado *"
               maxLength={1000}
               valor={problema}
               onChange={setProblema}
@@ -274,6 +284,7 @@ export default function NuevaOrdenPage() {
             <Input
               type="date"
               label="Fecha estimada de entrega"
+              min={hoyISO()}
               valor={fechaEstimada}
               onChange={setFechaEstimada}
               disabled={enviando}

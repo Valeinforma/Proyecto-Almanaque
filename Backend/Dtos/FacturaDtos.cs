@@ -4,7 +4,8 @@ using Backend.Models;
 namespace Backend.Dtos;
 
 public record FacturaPagoInput(
-    MetodoPago MetodoPago,
+    // Anulable a propósito: si falta, no debe asumirse Efectivo.
+    [Required(ErrorMessage = "Elegí el medio de pago de cada cobro")] MetodoPago? MetodoPago,
     [Range(0d, 999999999d, ErrorMessage = "Cada pago debe estar entre 0 y 999.999.999")] decimal Monto);
 
 public record FacturaCreateDto

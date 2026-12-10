@@ -19,6 +19,8 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
+import Select from '@/components/Select/Select';
+import { TIPOS_EQUIPO } from '@/types/equipos';
 import Autocompletar from '@/components/Autocompletar/Autocompletar';
 import type { ICliente } from '@/interfaces/ICliente';
 import type { IEquipo, IEquipoInput } from '@/interfaces/IEquipo';
@@ -46,7 +48,8 @@ function estadoInicial(inicial?: IEquipo, clienteIdInicial?: number) {
 
   return {
     clienteId,
-    tipo: inicial?.tipo ?? '',
+    // Un tipo viejo fuera de la lista queda vacío: hay que elegir uno.
+    tipo: TIPOS_EQUIPO.find((t) => t.toLowerCase() === inicial?.tipo?.toLowerCase()) ?? '',
     marca: inicial?.marca ?? '',
     modelo: inicial?.modelo ?? '',
     imei: inicial?.imei ?? '',
@@ -105,8 +108,8 @@ export default function EquipoForm({
       setErrorLocal('Elegí el cliente dueño del equipo.');
       return;
     }
-    if (![campos.tipo, campos.marca, campos.modelo, campos.imei].some((v) => v.trim())) {
-      setErrorLocal('Completá al menos uno: tipo, marca, modelo o IMEI.');
+    if (!campos.tipo || !campos.marca.trim() || !campos.modelo.trim()) {
+      setErrorLocal('Completá el tipo, la marca y el modelo del equipo.');
       return;
     }
     const imeiLimpio = campos.imei.replace(/[\s-]/g, '');
@@ -121,9 +124,9 @@ export default function EquipoForm({
 
     const datos: IEquipoInput = {
       clienteId: Number(campos.clienteId),
-      tipo: campos.tipo.trim() || null,
-      marca: campos.marca.trim() || null,
-      modelo: campos.modelo.trim() || null,
+      tipo: campos.tipo,
+      marca: campos.marca.trim(),
+      modelo: campos.modelo.trim(),
       imei: campos.imei.replace(/[\s-]/g, '') || null,
       descripcion: campos.descripcion.trim() || null,
     };
@@ -155,16 +158,16 @@ export default function EquipoForm({
 
       {/* Datos del equipo en grilla */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Input
-          label="Tipo"
-          maxLength={100}
+        <Select
+          label="Tipo *"
           valor={campos.tipo}
           onChange={cambiar('tipo')}
-          placeholder="Notebook"
+          placeholder="Elegí…"
+          opciones={TIPOS_EQUIPO.map((t) => ({ valor: t, texto: t }))}
           disabled={enviando}
         />
         <Input
-          label="Marca"
+          label="Marca *"
           maxLength={100}
           valor={campos.marca}
           onChange={cambiar('marca')}
@@ -174,7 +177,7 @@ export default function EquipoForm({
           disabled={enviando}
         />
         <Input
-          label="Modelo"
+          label="Modelo *"
           maxLength={100}
           valor={campos.modelo}
           onChange={cambiar('modelo')}

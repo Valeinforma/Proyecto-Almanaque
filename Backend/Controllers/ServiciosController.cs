@@ -13,6 +13,14 @@ namespace Backend.Controllers;
 [Authorize]
 public class ServiciosController(AppDbContext db, SupabaseStorageService storage) : ControllerBase
 {
+    private const string MensajeNombreRepetido = "Ya existe un servicio con ese nombre";
+
+    private Task<bool> NombreRepetidoAsync(string nombre)
+    {
+        var buscado = nombre.Trim().ToLower();
+        return db.Servicios.AnyAsync(s => s.Nombre.ToLower() == buscado);
+    }
+
     [HttpGet]
     public async Task<IActionResult> Listar(
         [FromQuery] string? search,
@@ -62,6 +70,9 @@ public class ServiciosController(AppDbContext db, SupabaseStorageService storage
         if (ImagenesCatalogo.FaltaImagen(request.Activo, request.ImagenUrl))
             return BadRequest(new { mensaje = ImagenesCatalogo.MensajeObligatoria });
 
+        if (await NombreRepetidoAsync(request.Nombre))
+            return Conflict(new { mensaje = MensajeNombreRepetido });
+
         var servicio = new Servicio
         {
             Nombre = request.Nombre.Trim(),
@@ -88,6 +99,11 @@ public class ServiciosController(AppDbContext db, SupabaseStorageService storage
 
         if (ImagenesCatalogo.FaltaImagen(request.Activo, request.ImagenUrl))
             return BadRequest(new { mensaje = ImagenesCatalogo.MensajeObligatoria });
+
+        // Solo si cambia el nombre: un duplicado viejo se puede seguir editando.
+        if (!servicio.Nombre.Equals(request.Nombre.Trim(), StringComparison.OrdinalIgnoreCase)
+            && await NombreRepetidoAsync(request.Nombre))
+            return Conflict(new { mensaje = MensajeNombreRepetido });
 
         var imagenVieja = servicio.ImagenUrl;
 

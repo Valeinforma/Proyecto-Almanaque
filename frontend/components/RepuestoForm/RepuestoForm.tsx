@@ -72,8 +72,8 @@ export default function RepuestoForm({ inicial, onGuardar, onCancelar }: Repuest
       setErrorLocal(precio.trim() ? MENSAJE_MONTO_INVALIDO : 'El precio es obligatorio.');
       return;
     }
-    if (precioNum < 0 || precioNum > 99999999) {
-      setErrorLocal('El precio debe estar entre 0 y 99.999.999.');
+    if (precioNum <= 0 || precioNum > 99999999) {
+      setErrorLocal('El precio debe ser mayor a 0 y menor a 100.000.000.');
       return;
     }
     if (!Number.isInteger(stockNum) || stockNum < 0) {

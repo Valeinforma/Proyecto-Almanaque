@@ -12,8 +12,8 @@ public record ServicioCreateDto
     [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1.000 caracteres")]
     public string? Descripcion { get; init; }
 
-    [Range(0d, 99999999d,
-        ErrorMessage = "El precio debe estar entre 0 y 99.999.999")]
+    [Range(0.01d, 99999999d,
+        ErrorMessage = "El precio debe ser mayor a 0 y menor a 100.000.000")]
     public decimal Precio { get; init; }
 
     public bool Activo { get; init; } = true;
@@ -32,8 +32,8 @@ public record ServicioUpdateDto
     [MaxLength(1000, ErrorMessage = "La descripción no puede superar los 1.000 caracteres")]
     public string? Descripcion { get; init; }
 
-    [Range(0d, 99999999d,
-        ErrorMessage = "El precio debe estar entre 0 y 99.999.999")]
+    [Range(0.01d, 99999999d,
+        ErrorMessage = "El precio debe ser mayor a 0 y menor a 100.000.000")]
     public decimal Precio { get; init; }
 
     public bool Activo { get; init; } = true;
@@ -54,8 +54,8 @@ public record RepuestoCreateDto
     [MaxLength(100, ErrorMessage = "La marca no puede superar los 100 caracteres")]
     public string? Marca { get; init; }
 
-    [Range(0d, 99999999d,
-        ErrorMessage = "El precio debe estar entre 0 y 99.999.999")]
+    [Range(0.01d, 99999999d,
+        ErrorMessage = "El precio debe ser mayor a 0 y menor a 100.000.000")]
     public decimal Precio { get; init; }
 
     [Range(0, Limites.StockMaximo, ErrorMessage = "El stock debe estar entre 0 y 1.000.000")]
@@ -80,8 +80,8 @@ public record RepuestoUpdateDto
     [MaxLength(100, ErrorMessage = "La marca no puede superar los 100 caracteres")]
     public string? Marca { get; init; }
 
-    [Range(0d, 99999999d,
-        ErrorMessage = "El precio debe estar entre 0 y 99.999.999")]
+    [Range(0.01d, 99999999d,
+        ErrorMessage = "El precio debe ser mayor a 0 y menor a 100.000.000")]
     public decimal Precio { get; init; }
 
     [Range(0, Limites.StockMaximo, ErrorMessage = "El stock debe estar entre 0 y 1.000.000")]

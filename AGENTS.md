@@ -70,7 +70,7 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 |-------|-------|------------------|
 | Auth | POST `/api/auth/login` (público), POST `/api/auth/registro` (público), POST `/api/auth/google` (público, ID token de Firebase), GET `/api/auth/me`, PUT `/api/auth/password` (cada usuario cambia la suya, pide la actual) | cualquiera autenticado |
 | Clientes | GET/POST/PUT/DELETE `/api/clientes` | Admin, Tecnico, Recepcion |
-| Equipos | GET/POST/PUT/DELETE `/api/equipos`, GET `/api/equipos/marcas`, GET `/api/equipos/modelos?marca=` (sugerencias; el IMEI es opcional, 15 dígitos) | Admin, Tecnico, Recepcion |
+| Equipos | GET/POST/PUT/DELETE `/api/equipos`, GET `/api/equipos/marcas`, GET `/api/equipos/modelos?marca=` (sugerencias; `tipo` de lista fija, `marca` y `modelo` obligatorios; el IMEI es opcional, 15 dígitos) | Admin, Tecnico, Recepcion |
 | Órdenes | GET/POST/PUT/DELETE `/api/ordenes`, PUT `/api/ordenes/{id}/estado`, GET `/api/ordenes/tecnicos` (técnicos activos asignables), GET `/api/ordenes/numero/{ORD-000001}` | Admin, Tecnico, Recepcion (Recepcion no puede agregar, quitar ni cambiar repuestos: 403) |
 | Facturas | GET `/api/facturas` (filtros `estado`, `search`, `desde`, `hasta`), GET `/api/facturas/{id}`, GET `/api/facturas/pendientes` (órdenes Listas o Entregadas sin factura), POST `/api/facturas`, POST `/api/facturas/{id}/anular` (solo Admin) | Admin, Recepcion |
 | Caja | GET `/api/caja/actual` (204 si no hay abierta), GET `/api/caja` (historial paginado: `estado`, `desde`, `hasta`, `pagina`, `porPagina`), GET `/api/caja/{id}` (resumen), GET `/api/caja/{id}/movimientos` (paginado, de a 8), POST `/api/caja/abrir`, POST `/api/caja/cerrar` (arqueo), POST `/api/caja/movimientos` (ingreso/egreso manual) | Admin, Recepcion |
@@ -99,6 +99,11 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 - `NumeroOrden` se autogenera consecutivo con formato `ORD-000001`. El front enlaza `/ordenes/ORD-000001` (`/ordenes/{id}` sigue funcionando)
 - El IMEI es opcional pero único (índice filtrado `ix_equipos_imei`; repetido → 409)
 - Email: formato validado en el servidor y guardado en minúsculas (los clientes pueden compartirlo). Teléfono: dígitos, espacios y guiones, 7–15 dígitos; se guarda solo con dígitos. Textos con trim; vacío → `null`
+- Clientes: el email no se repite (409). Servicios: el nombre no se repite (409). Precio de servicios y repuestos mayor a 0
+- Equipos: tipo de la lista de `EquiposController` (copia en `frontend/types/equipos.ts`), marca y modelo obligatorios
+- Órdenes: problema reportado obligatorio y fecha estimada no anterior a hoy (UTC-3). Al editar solo se rechaza borrar el problema o cambiar la fecha a una pasada
+- Importes en JSON: número con hasta 2 decimales; se rechazan textos y `27.500` (`Services/MontoJsonConverter`)
+- Los enums de los DTOs de entrada van anulables con `[Required]`: si faltan no deben caer al primer valor
 - Los enums se envían/reciben como texto JSON (ej. `"Presupuestado"`), gracias a `JsonStringEnumConverter`
 - El **responsable** de una orden (`usuarioId`) tiene que ser un usuario activo con rol **Tecnico** (400 si no)
 - `FechaEstimada` es un día: el backend la normaliza a las 12:00 UTC (Npgsql solo acepta `DateTime` UTC en `timestamptz`; el `<input type="date">` manda `"2026-12-05"` sin zona)

@@ -15,6 +15,7 @@ import { useState } from 'react';
 import Button from '@/components/Button/Button';
 import Input from '@/components/Input/Input';
 import TextArea from '@/components/TextArea/TextArea';
+import { hoyISO } from '@/lib/fechas';
 import type { IOrden } from '@/interfaces/IOrden';
 
 interface ModalEditarOrdenProps {
@@ -33,9 +34,8 @@ export default function ModalEditarOrden({
   onCancelar,
 }: ModalEditarOrdenProps) {
   const [problema, setProblema] = useState(inicial.problemaReportado ?? '');
-  const [fechaEstimada, setFechaEstimada] = useState(
-    inicial.fechaEstimada?.slice(0, 10) ?? ''
-  );
+  const fechaInicial = inicial.fechaEstimada?.slice(0, 10) ?? '';
+  const [fechaEstimada, setFechaEstimada] = useState(fechaInicial);
   const [observaciones, setObservaciones] = useState(inicial.observaciones ?? '');
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -43,6 +43,16 @@ export default function ModalEditarOrden({
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     if (enviando) return;
+    // Igual que el backend: una orden vieja sin problema o vencida se
+    // puede editar, pero no borrar el problema ni poner una fecha pasada.
+    if (!problema.trim() && inicial.problemaReportado) {
+      setError('Describí el problema reportado por el cliente.');
+      return;
+    }
+    if (fechaEstimada && fechaEstimada !== fechaInicial && fechaEstimada < hoyISO()) {
+      setError('La fecha estimada de entrega no puede ser anterior a hoy.');
+      return;
+    }
     setEnviando(true);
     setError(null);
     try {
@@ -58,9 +68,9 @@ export default function ModalEditarOrden({
   }
 
   return (
-    <form onSubmit={enviar} className="flex flex-col gap-4">
+    <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
       <TextArea
-        label="Problema reportado"
+        label="Problema reportado *"
         maxLength={1000}
         valor={problema}
         onChange={setProblema}
@@ -69,6 +79,7 @@ export default function ModalEditarOrden({
       <Input
         type="date"
         label="Fecha estimada de entrega"
+        min={hoyISO()}
         valor={fechaEstimada}
         onChange={setFechaEstimada}
         disabled={enviando}

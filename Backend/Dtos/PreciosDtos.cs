@@ -17,9 +17,11 @@ public enum ModoAjuste
 
 public record AjustePreciosDto
 {
-    public ObjetivoAjuste Objetivo { get; init; } = ObjetivoAjuste.Repuestos;
+    [Required(ErrorMessage = "Elegí qué ajustar")]
+    public ObjetivoAjuste? Objetivo { get; init; }
 
-    public ModoAjuste Modo { get; init; } = ModoAjuste.Porcentaje;
+    [Required(ErrorMessage = "Elegí el tipo de ajuste")]
+    public ModoAjuste? Modo { get; init; }
 
     // Porcentaje (ej. 10 = +10 %, -5 = -5 %) o monto en pesos; puede ser negativo.
     [Range(-99999999d, 99999999d, ErrorMessage = "El valor está fuera de rango")]

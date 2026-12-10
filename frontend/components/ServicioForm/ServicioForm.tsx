@@ -73,8 +73,8 @@ export default function ServicioForm({ inicial, onGuardar, onCancelar }: Servici
       setErrorLocal(precio.trim() ? MENSAJE_MONTO_INVALIDO : 'El precio es obligatorio.');
       return;
     }
-    if (precioNum < 0 || precioNum > 99999999) {
-      setErrorLocal('El precio debe estar entre 0 y 99.999.999.');
+    if (precioNum <= 0 || precioNum > 99999999) {
+      setErrorLocal('El precio debe ser mayor a 0 y menor a 100.000.000.');
       return;
     }
     // Todo lo activo aparece en la tienda: tiene que tener foto.

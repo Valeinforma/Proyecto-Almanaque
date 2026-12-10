@@ -101,10 +101,20 @@ public class OrdenesController(AppDbContext db) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Crear([FromBody] OrdenCreateDto request)
     {
-        var equipo = await db.Equipos.FindAsync(request.EquipoId);
+        if (request.EquipoId <= 0)
+            return BadRequest(new { mensaje = "Seleccioná el equipo" });
 
-        if (equipo is null)
+        if (!await db.Equipos.AnyAsync(e => e.Id == request.EquipoId))
             return BadRequest(new { mensaje = "El equipo indicado no existe" });
+
+        if (Validaciones.Limpiar(request.ProblemaReportado) is null)
+            return BadRequest(new { mensaje = MensajeSinProblema });
+
+        if (EsFechaPasada(request.FechaEstimada))
+            return BadRequest(new { mensaje = MensajeFechaPasada });
+
+        if (request.UsuarioId <= 0)
+            return BadRequest(new { mensaje = "Seleccioná el responsable" });
 
         var tecnicoValido = await db.Usuarios
             .AnyAsync(u => u.Id == request.UsuarioId && u.Activo && u.Rol == Roles.Tecnico);
@@ -168,7 +178,17 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if ((detallesEnviados || request.Costo.HasValue) && await TieneFacturaVigente(orden.Id))
             return BadRequest(new { mensaje = "La orden ya está facturada: anulá la factura para modificar el presupuesto" });
 
-        orden.ProblemaReportado = Validaciones.Limpiar(request.ProblemaReportado);
+        // Las órdenes viejas sin problema o ya vencidas se tienen que poder
+        // seguir editando: solo se rechaza borrarlo o CAMBIAR la fecha a una pasada.
+        var problema = Validaciones.Limpiar(request.ProblemaReportado);
+
+        if (problema is null && orden.ProblemaReportado is not null)
+            return BadRequest(new { mensaje = MensajeSinProblema });
+
+        if (request.FechaEstimada?.Date != orden.FechaEstimada?.Date && EsFechaPasada(request.FechaEstimada))
+            return BadRequest(new { mensaje = MensajeFechaPasada });
+
+        orden.ProblemaReportado = problema;
         orden.FechaEstimada = NormalizarFecha(request.FechaEstimada);
         orden.Observaciones = Validaciones.Limpiar(request.Observaciones);
 
@@ -217,7 +237,9 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (orden is null)
             return NotFound(new { mensaje = "Orden no encontrada" });
 
-        if (!Transiciones.TryGetValue(orden.Estado, out var permitidos) || !permitidos.Contains(request.Estado))
+        var destino = request.Estado!.Value;
+
+        if (!Transiciones.TryGetValue(orden.Estado, out var permitidos) || !permitidos.Contains(destino))
         {
             var lista = Transiciones.TryGetValue(orden.Estado, out var p)
                 ? string.Join(", ", p.Select(e => e.ToString()))
@@ -229,10 +251,10 @@ public class OrdenesController(AppDbContext db) : ControllerBase
             });
         }
 
-        if (request.Estado == EstadoOrden.Cancelado && await TieneFacturaVigente(orden.Id))
+        if (destino == EstadoOrden.Cancelado && await TieneFacturaVigente(orden.Id))
             return BadRequest(new { mensaje = "La orden tiene una factura emitida: anulala antes de cancelar la orden" });
 
-        orden.Estado = request.Estado;
+        orden.Estado = destino;
         // Campo ausente: se conserva. Campo en blanco: se borra.
         if (request.Diagnostico is not null)
             orden.Diagnostico = Validaciones.Limpiar(request.Diagnostico);
@@ -241,12 +263,12 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (request.Observaciones is not null)
             orden.Observaciones = Validaciones.Limpiar(request.Observaciones);
 
-        if (request.Estado == EstadoOrden.Entregado && orden.FechaEntrega is null)
+        if (destino == EstadoOrden.Entregado && orden.FechaEntrega is null)
             orden.FechaEntrega = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
 
-        return Ok(new { mensaje = $"Orden en estado '{request.Estado}'" });
+        return Ok(new { mensaje = $"Orden en estado '{destino}'" });
     }
 
     [HttpDelete("{id:int}")]
@@ -269,6 +291,14 @@ public class OrdenesController(AppDbContext db) : ControllerBase
 
         return Ok(new { mensaje = "Orden eliminada" });
     }
+
+    private const string MensajeSinProblema = "Describí el problema reportado por el cliente";
+
+    private const string MensajeFechaPasada = "La fecha estimada de entrega no puede ser anterior a hoy";
+
+    // "Hoy" en Argentina (UTC-3): el servidor corre en UTC.
+    private static bool EsFechaPasada(DateTime? fecha)
+        => fecha is not null && fecha.Value.Date < DateTime.UtcNow.AddHours(-3).Date;
 
     private const string MensajeSinRepuestos =
         "Recepción no puede agregar, quitar ni cambiar repuestos de una orden.";

@@ -429,6 +429,7 @@ export default function OrdenDetalleVista() {
                     <button
                       type="button"
                       title="Quitar servicio"
+                      aria-label={`Quitar servicio ${d.servicioNombre}`}
                       onClick={() =>
                         pedirQuitar({ tipo: 'servicio', detalleId: d.id, nombre: d.servicioNombre })
                       }
@@ -466,6 +467,7 @@ export default function OrdenDetalleVista() {
                         <button
                           type="button"
                           title="Quitar repuesto (restaura stock)"
+                          aria-label={`Quitar repuesto ${d.repuestoNombre}`}
                           onClick={() =>
                             pedirQuitar({
                               tipo: 'repuesto',

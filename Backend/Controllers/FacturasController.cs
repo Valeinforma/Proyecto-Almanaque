@@ -171,7 +171,7 @@ public class FacturasController(AppDbContext db) : ControllerBase
             return BadRequest(new { mensaje = "Cada pago debe tener un monto mayor a 0" });
 
         var pagos = request.Pagos
-            .GroupBy(p => p.MetodoPago)
+            .GroupBy(p => p.MetodoPago!.Value)
             .Select(g => new FacturaPago { MetodoPago = g.Key, Monto = g.Sum(p => p.Monto) })
             .ToList();
 
@@ -179,7 +179,7 @@ public class FacturasController(AppDbContext db) : ControllerBase
         if (Math.Abs(sumaPagos - total) > Tolerancia)
             return BadRequest(new
             {
-                mensaje = $"La suma de los pagos ({sumaPagos:N2}) no coincide con el total de la factura ({total:N2})"
+                mensaje = $"La suma de los pagos ({Formato.Pesos(sumaPagos)}) no coincide con el total de la factura ({Formato.Pesos(total)})"
             });
 
         var cliente = orden.Equipo.Cliente;

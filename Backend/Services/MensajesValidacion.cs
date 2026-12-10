@@ -12,6 +12,9 @@ public static class MensajesValidacion
         var conError = estado.Where(e => e.Value?.Errors.Count > 0).ToList();
 
         // Claves "$.campo": el JSON no se pudo convertir.
+        if (conError.Any(e => e.Value!.Errors.Any(x => x.ErrorMessage == MontoJsonConverter.Mensaje)))
+            return MontoJsonConverter.Mensaje;
+
         var json = conError.Select(e => e.Key).FirstOrDefault(k => k.StartsWith('$'));
         if (json is not null)
             return Generico(json.TrimStart('$', '.'));

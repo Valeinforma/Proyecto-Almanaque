@@ -29,9 +29,10 @@ public record CajaCerrarDto
 public record MovimientoCajaCreateDto
 {
     [Required(ErrorMessage = "El tipo es obligatorio")]
-    public TipoMovimientoCaja Tipo { get; init; }
+    public TipoMovimientoCaja? Tipo { get; init; }
 
-    public MetodoPago MetodoPago { get; init; } = MetodoPago.Efectivo;
+    [Required(ErrorMessage = "El medio de pago es obligatorio")]
+    public MetodoPago? MetodoPago { get; init; }
 
     [Range(0.01d, 999999999d,
         ErrorMessage = "El monto debe estar entre 0,01 y 999.999.999")]

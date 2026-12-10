@@ -14,8 +14,27 @@ namespace Backend.Controllers;
 [Authorize(Roles = "Admin,Tecnico,Recepcion")]
 public class EquiposController(AppDbContext db) : ControllerBase
 {
-    private const string MensajeSinIdentificacion =
-        "Completá al menos uno: tipo, marca, modelo o IMEI";
+    // Misma lista que frontend/types/equipos.ts.
+    private static readonly string[] Tipos =
+    [
+        "Smartphone", "Tablet", "Notebook", "PC de escritorio", "Consola",
+        "Smartwatch", "Monitor", "Televisor", "Impresora", "Otro"
+    ];
+
+    // Devuelve el tipo tal como figura en la lista, o null si no está.
+    private static string? TipoValido(string? tipo)
+        => Tipos.FirstOrDefault(t => t.Equals(tipo?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private static string? ValidarDatos(string? tipo, string? marca, string? modelo)
+    {
+        if (TipoValido(tipo) is null)
+            return $"Elegí el tipo de equipo: {string.Join(", ", Tipos)}";
+
+        if (Validaciones.Limpiar(marca) is null)
+            return "La marca es obligatoria";
+
+        return Validaciones.Limpiar(modelo) is null ? "El modelo es obligatorio" : null;
+    }
 
     // IMEI: 15 dígitos. Se aceptan espacios y guiones al tipearlo.
     private static string? NormalizarImei(string? imei)
@@ -60,9 +79,6 @@ public class EquiposController(AppDbContext db) : ControllerBase
             SqlState: PostgresErrorCodes.UniqueViolation,
             ConstraintName: "ix_equipos_imei"
         };
-
-    private static bool SinIdentificacion(params string?[] datos)
-        => datos.All(string.IsNullOrWhiteSpace);
 
     [HttpGet]
     public async Task<IActionResult> Listar(
@@ -191,8 +207,8 @@ public class EquiposController(AppDbContext db) : ControllerBase
         if (ImeiInvalido(imei))
             return BadRequest(new { mensaje = MensajeImeiInvalido });
 
-        if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, imei))
-            return BadRequest(new { mensaje = MensajeSinIdentificacion });
+        if (ValidarDatos(request.Tipo, request.Marca, request.Modelo) is { } error)
+            return BadRequest(new { mensaje = error });
 
         if (await ImeiRepetidoAsync(imei) is { } repetido)
             return Conflict(new { mensaje = repetido });
@@ -200,7 +216,7 @@ public class EquiposController(AppDbContext db) : ControllerBase
         var equipo = new Equipo
         {
             ClienteId = request.ClienteId,
-            Tipo = Validaciones.Limpiar(request.Tipo),
+            Tipo = TipoValido(request.Tipo),
             Marca = Validaciones.Limpiar(request.Marca),
             Modelo = Validaciones.Limpiar(request.Modelo),
             Imei = imei,
@@ -243,14 +259,14 @@ public class EquiposController(AppDbContext db) : ControllerBase
         if (ImeiInvalido(imei))
             return BadRequest(new { mensaje = MensajeImeiInvalido });
 
-        if (SinIdentificacion(request.Tipo, request.Marca, request.Modelo, imei))
-            return BadRequest(new { mensaje = MensajeSinIdentificacion });
+        if (ValidarDatos(request.Tipo, request.Marca, request.Modelo) is { } error)
+            return BadRequest(new { mensaje = error });
 
         if (await ImeiRepetidoAsync(imei, id) is { } repetido)
             return Conflict(new { mensaje = repetido });
 
         equipo.ClienteId = request.ClienteId;
-        equipo.Tipo = Validaciones.Limpiar(request.Tipo);
+        equipo.Tipo = TipoValido(request.Tipo);
         equipo.Marca = Validaciones.Limpiar(request.Marca);
         equipo.Modelo = Validaciones.Limpiar(request.Modelo);
         equipo.Imei = imei;

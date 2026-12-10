@@ -66,6 +66,7 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(
             new System.Text.Json.Serialization.JsonStringEnumConverter(
                 namingPolicy: null, allowIntegerValues: false));
+        options.JsonSerializerOptions.Converters.Add(new MontoJsonConverter());
     })
     // Los errores de validación salen con el mismo shape { mensaje }
     // que usa el resto de la API (el front muestra ese texto).

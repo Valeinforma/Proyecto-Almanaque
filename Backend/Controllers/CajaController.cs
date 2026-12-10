@@ -188,8 +188,8 @@ public class CajaController(AppDbContext db) : ControllerBase
         db.MovimientosCaja.Add(new MovimientoCaja
         {
             CajaId = caja.Id,
-            Tipo = request.Tipo,
-            MetodoPago = request.MetodoPago,
+            Tipo = request.Tipo!.Value,
+            MetodoPago = request.MetodoPago!.Value,
             Monto = request.Monto,
             Descripcion = descripcion,
             Fecha = DateTime.UtcNow,

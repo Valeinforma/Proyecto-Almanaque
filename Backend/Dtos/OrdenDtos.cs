@@ -14,12 +14,10 @@ public record DetalleRepuestoInput(
 
 public record OrdenCreateDto
 {
-    [Required(ErrorMessage = "El equipo es obligatorio")]
-    [Range(1, int.MaxValue, ErrorMessage = "Seleccioná el equipo")]
+    // Se validan en el controlador, en el orden en que se completan:
+    // equipo, problema, fecha y responsable.
     public int EquipoId { get; init; }
 
-    [Required(ErrorMessage = "El responsable es obligatorio")]
-    [Range(1, int.MaxValue, ErrorMessage = "Seleccioná el responsable")]
     public int UsuarioId { get; init; }
 
     [MaxLength(1000, ErrorMessage = "ProblemaReportado no puede superar los 1.000 caracteres")]
@@ -57,7 +55,7 @@ public record OrdenUpdateDto
 public record OrdenEstadoDto
 {
     [Required(ErrorMessage = "El estado es obligatorio")]
-    public EstadoOrden Estado { get; init; }
+    public EstadoOrden? Estado { get; init; }
 
     [MaxLength(2000, ErrorMessage = "Diagnostico no puede superar los 2.000 caracteres")]
     public string? Diagnostico { get; init; }
