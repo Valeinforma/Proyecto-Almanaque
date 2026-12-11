@@ -166,6 +166,9 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (orden is null)
             return NotFound(new { mensaje = "Orden no encontrada" });
 
+        if (orden.Estado is EstadoOrden.Entregado or EstadoOrden.Cancelado)
+            return BadRequest(new { mensaje = "La orden está cerrada (entregada o cancelada) y no se puede editar" });
+
         var detallesEnviados = request.DetallesServicios is not null || request.DetallesRepuestos is not null;
 
         // Recepción puede tocar los servicios, pero no los repuestos (stock):
@@ -254,6 +257,10 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (destino == EstadoOrden.Cancelado && await TieneFacturaVigente(orden.Id))
             return BadRequest(new { mensaje = "La orden tiene una factura emitida: anulala antes de cancelar la orden" });
 
+        // Las líneas quedan como historial, pero los repuestos vuelven al stock.
+        if (destino == EstadoOrden.Cancelado)
+            RestaurarStock(orden);
+
         orden.Estado = destino;
         // Campo ausente: se conserva. Campo en blanco: se borra.
         if (request.Diagnostico is not null)
@@ -285,7 +292,10 @@ public class OrdenesController(AppDbContext db) : ControllerBase
         if (await db.Remitos.AnyAsync(r => r.OrdenId == id))
             return BadRequest(new { mensaje = "La orden tiene remitos asociados y no se puede eliminar (podés cancelarla)" });
 
-        RestaurarStock(orden);
+        // Una orden cancelada ya devolvió sus repuestos al cancelarse.
+        if (orden.Estado != EstadoOrden.Cancelado)
+            RestaurarStock(orden);
+
         db.OrdenesServicio.Remove(orden);
         await db.SaveChangesAsync();
 

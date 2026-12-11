@@ -16,6 +16,9 @@
 // orden Lista o Entregada (si no, el botón explica el motivo).
 // Ya facturada, el presupuesto queda congelado: no se agregan/quitan líneas ni se
 // elimina la orden (el backend también lo bloquea).
+//
+// Orden cerrada (Entregado o Cancelado): es de solo lectura, no se
+// edita ni se tocan sus líneas.
 // ============================================================
 
 import { useState } from 'react';
@@ -125,6 +128,8 @@ export default function OrdenDetalleVista() {
     .join(' ');
 
   const facturada = orden.facturaId !== null;
+  const cerrada = orden.estado === 'Entregado' || orden.estado === 'Cancelado';
+  const soloLectura = facturada || cerrada;
   const muestraFacturar =
     !facturada &&
     orden.estado !== 'Cancelado' &&
@@ -201,10 +206,12 @@ export default function OrdenDetalleVista() {
                 Facturar
               </Button>
             )}
-            <Button variante="secondary" tamano="sm" onClick={abrirEdicion}>
-              <Pencil className="size-4" />
-              Editar
-            </Button>
+            {!cerrada && (
+              <Button variante="secondary" tamano="sm" onClick={abrirEdicion}>
+                <Pencil className="size-4" />
+                Editar
+              </Button>
+            )}
             {!facturada && (
               <Button variante="danger" tamano="sm" onClick={() => setEliminando(true)}>
                 <Trash2 className="size-4" />
@@ -373,9 +380,11 @@ export default function OrdenDetalleVista() {
             <Package className="size-4 text-primario" />
             Detalles de la orden
           </h3>
-          {facturada ? (
+          {soloLectura ? (
             <span className="text-xs text-texto-2">
-              Presupuesto facturado: anulá la factura para modificarlo.
+              {cerrada
+                ? 'Orden cerrada: no se puede modificar.'
+                : 'Presupuesto facturado: anulá la factura para modificarlo.'}
             </span>
           ) : (
             <div className="flex gap-2">
@@ -425,7 +434,7 @@ export default function OrdenDetalleVista() {
                   <span className="w-24 text-right text-texto">
                     {formatearPesos(d.subtotal)}
                   </span>
-                  {!facturada && (
+                  {!soloLectura && (
                     <button
                       type="button"
                       title="Quitar servicio"
@@ -463,7 +472,7 @@ export default function OrdenDetalleVista() {
                       <span className="w-24 text-right text-texto">
                         {formatearPesos(d.subtotal)}
                       </span>
-                      {!facturada && !esRecepcion && (
+                      {!soloLectura && !esRecepcion && (
                         <button
                           type="button"
                           title="Quitar repuesto (restaura stock)"
@@ -625,8 +634,8 @@ export default function OrdenDetalleVista() {
           <p className="text-sm text-texto-2">
             ¿Eliminar la orden{' '}
             <span className="font-mono font-semibold text-texto">{orden.numeroOrden}</span>?
-            Los repuestos cargados vuelven al stock. Esta acción no se puede
-            deshacer.
+            {orden.estado !== 'Cancelado' && 'Los repuestos cargados vuelven al stock. '}
+            Esta acción no se puede deshacer.
           </p>
           {errorConfirmacion && (
               <p className="mt-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">

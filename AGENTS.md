@@ -99,7 +99,8 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 ### Reglas de negocio
 
 - El **Costo** de la orden se calcula automáticamente como suma de detalles (servicios + repuestos); si no hay detalles, puede setearse manualmente en el PUT de la orden
-- El **stock** de repuestos se descuenta al agregarlos a una orden y se restaura al quitarlos o borrar la orden
+- El **stock** de repuestos se descuenta al agregarlos a una orden y se restaura al quitarlos, cancelar la orden o borrarla (borrar una cancelada no lo suma de nuevo; sus líneas quedan como historial)
+- Una orden `Entregado` o `Cancelado` está cerrada: el PUT la rechaza (400) y el front la muestra de solo lectura
 - `NumeroOrden` se autogenera consecutivo con formato `ORD-000001`. El front enlaza `/ordenes/ORD-000001` (`/ordenes/{id}` sigue funcionando)
 - El IMEI es opcional pero único (índice filtrado `ix_equipos_imei`; repetido → 409)
 - Email: formato validado en el servidor y guardado en minúsculas (los clientes pueden compartirlo). Teléfono: dígitos, espacios y guiones, 7–15 dígitos; se guarda solo con dígitos. Textos con trim; vacío → `null`

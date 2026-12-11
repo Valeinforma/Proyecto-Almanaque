@@ -103,7 +103,7 @@ export default function ModalCambioEstado({
 
       <p className="text-sm text-texto-2">
         {DESCRIPCION_ESTADO[destino]}
-        {cancelar && ' Esta acción no se puede deshacer.'}
+        {cancelar && ' Los repuestos cargados vuelven al stock. Esta acción no se puede deshacer.'}
       </p>
 
       <div>
