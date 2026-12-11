@@ -88,7 +88,7 @@ Swagger UI disponible en `/swagger` (siempre: local y producción; el candado "A
 | Catálogo público | GET `/api/publico/catalogo` | **público** (sin sesión): servicios y repuestos activos, mínimos campos (vitrina de la landing `/`), incluye `imagenUrl`; los repuestos informan `disponible` (nunca la cantidad en stock) |
 | Archivos (imágenes) | POST `/api/archivo/imagen?carpeta=repuestos\|servicios` (multipart, campo `archivo`, JPG/PNG/WEBP/GIF ≤5MB) → `{ url }` | carpeta `repuestos`: Admin, Tecnico · carpeta `servicios`: solo Admin. Sube a Supabase Storage (bucket `StorageFix` público, carpeta `imagenes/`) desde el backend con la service key; el front solo recibe la URL pública. `repuestos`/`servicios` guardan la URL en `imagen_url` |
 
-**Paginación**: los GET de `clientes`, `equipos`, `servicios` y `repuestos` aceptan `search`, `pagina` y `porPagina` (8 por defecto) y devuelven `{ items, total, pagina, porPagina, totalPaginas }`; sin `pagina` devuelven la lista completa (la usan los desplegables). En el front las pestañas usan `hooks/useListaPaginada` + `components/PieLista`.
+**Paginación**: los GET de `clientes`, `equipos`, `servicios`, `repuestos` y `usuarios` aceptan `search`, `pagina` y `porPagina` (8 por defecto) y devuelven `{ items, total, pagina, porPagina, totalPaginas }`; sin `pagina` devuelven la lista completa (la usan los desplegables). En el front las pestañas usan `hooks/useListaPaginada` + `components/PieLista`.
 
 ### Estados de orden
 

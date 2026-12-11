@@ -15,15 +15,32 @@ namespace Backend.Controllers;
 public class UsuariosController(AppDbContext db) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Listar()
+    public async Task<IActionResult> Listar(
+        [FromQuery] string? search = null,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int porPagina = Paginacion.PorDefecto)
     {
-        var usuarios = await db.Usuarios
-            .AsNoTracking()
-            .OrderBy(u => u.Nombre)
-            .Select(u => new UsuarioResponseDto(u.Id, u.Nombre, u.Email, u.Rol, u.Activo))
-            .ToListAsync();
+        var query = db.Usuarios.AsNoTracking().AsQueryable();
 
-        return Ok(usuarios);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var termino = search.Trim().ToLower();
+            query = query.Where(u =>
+                u.Nombre.ToLower().Contains(termino) ||
+                u.Email.ToLower().Contains(termino) ||
+                u.Rol.ToLower().Contains(termino));
+        }
+
+        var ordenados = query
+            .OrderBy(u => u.Nombre)
+            .ThenBy(u => u.Id)
+            .Select(u => new UsuarioResponseDto(u.Id, u.Nombre, u.Email, u.Rol, u.Activo));
+
+        // Sin "pagina" se devuelve la lista completa.
+        if (pagina.HasValue)
+            return Ok(await ordenados.PaginarAsync(pagina.Value, porPagina));
+
+        return Ok(await ordenados.ToListAsync());
     }
 
     [HttpGet("{id:int}")]

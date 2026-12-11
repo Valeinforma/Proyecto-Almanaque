@@ -25,6 +25,7 @@ import Buscador from '@/components/Buscador/Buscador';
 import Cargando from '@/components/Cargando/Cargando';
 import ErrorCarga from '@/components/ErrorCarga/ErrorCarga';
 import ListaVacia from '@/components/ListaVacia/ListaVacia';
+import PieLista from '@/components/PieLista/PieLista';
 import { useUsuarios } from '@/components/UsuariosContext/UsuariosContext';
 import { useSesion } from '@/lib/auth';
 import type { Rol } from '@/types/roles';
@@ -53,6 +54,7 @@ export default function UsuariosVista() {
     busqueda,
     setBusqueda,
     usuariosVisibles,
+    lista,
     usuarioAEditar,
     setUsuarioAEditar,
     usuarioAEliminar,
@@ -173,6 +175,8 @@ export default function UsuariosVista() {
           );
         })}
       </div>
+
+      <PieLista lista={lista} />
 
       {/* Modal: editar */}
       <Modal
