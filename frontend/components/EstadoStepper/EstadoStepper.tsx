@@ -32,8 +32,11 @@ export default function EstadoStepper({ estado }: { estado: EstadoOrden }) {
   return (
     <ol className="flex items-start">
       {FLUJO_ESTADOS.map((etapa, i) => {
-        const hecho = i < posicion;
+        // Entregado es el final: no queda "en curso", se marca hecho.
+        const hecho = i < posicion || (i === posicion && estado === 'Entregado');
         const actual = i === posicion;
+        // El tramo que llega a la etapa actual ya se recorrió.
+        const alcanzado = i <= posicion;
         const etiqueta = ETIQUETAS_ESTADO[etapa];
 
         return (
@@ -43,7 +46,7 @@ export default function EstadoStepper({ estado }: { estado: EstadoOrden }) {
               {/* Línea entrante (se colorea si el tramo ya se completó) */}
               {i > 0 && (
                 <div
-                  className={`h-0.5 flex-1 ${hecho ? 'bg-primario' : 'bg-white/10'}`}
+                  className={`h-0.5 flex-1 transition-colors ${alcanzado ? 'bg-primario' : 'bg-white/10'}`}
                 />
               )}
 
@@ -67,7 +70,7 @@ export default function EstadoStepper({ estado }: { estado: EstadoOrden }) {
               {/* Línea saliente (oculta en el último paso) */}
               {i < FLUJO_ESTADOS.length - 1 && (
                 <div
-                  className={`h-0.5 flex-1 ${i < posicion ? 'bg-primario' : 'bg-white/10'}`}
+                  className={`h-0.5 flex-1 transition-colors ${i < posicion ? 'bg-primario' : 'bg-white/10'}`}
                 />
               )}
             </div>

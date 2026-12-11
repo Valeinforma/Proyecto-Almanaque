@@ -126,12 +126,6 @@ export default function ModalAgregarLinea({
         </>
       )}
 
-      <p className="text-xs text-texto-2">
-        {tipo === 'repuesto'
-          ? 'Al confirmar se descuenta el stock y se recalcula el costo (lo hace el backend).'
-          : 'Al confirmar el backend recalcula el costo de la orden.'}
-      </p>
-
       {errorBackend && (
         <p className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
           {errorBackend}
